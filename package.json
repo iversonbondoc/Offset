@@ -4,8 +4,7 @@
   "private": true,
   "description": "Offset (overtime credit) leave management system",
   "scripts": {
-    "dev": "node server.mjs",
-    "start": "node server.mjs",
+    "dev": "node scripts/local-server.mjs",
     "dev:worker": "wrangler dev",
     "deploy": "wrangler deploy"
   },

@@ -47,4 +47,4 @@ The static site is served from `public/`, and the API is implemented as a Vercel
 
 ## Tech
 
-Vanilla HTML, CSS, and JavaScript with a Node.js server for local development (`server.mjs`) and a Cloudflare Worker (`worker.mjs`) for production.
+Vanilla HTML, CSS, and JavaScript with a Node.js server for local development (`scripts/local-server.mjs`), a Cloudflare Worker (`worker.mjs`), and a Vercel serverless API (`api/handler.js`).
