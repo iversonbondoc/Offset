@@ -5,6 +5,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 
 const root = resolve(process.cwd());
+const publicRoot = join(root, 'public');
 const port = Number(process.env.PORT) || 5173;
 const host = '127.0.0.1';
 const dataFile = join(root, 'data.json');
@@ -489,8 +490,8 @@ const server = createServer(async (req, res) => {
 
   try {
     const urlPath = decodeURIComponent(url.pathname);
-    const filePath = normalize(join(root, urlPath === '/' ? 'index.html' : urlPath));
-    if (!filePath.startsWith(root) || filePath === dataFile) {
+    const filePath = normalize(join(publicRoot, urlPath === '/' ? 'index.html' : urlPath));
+    if (!filePath.startsWith(publicRoot) || filePath === dataFile) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
       return;
