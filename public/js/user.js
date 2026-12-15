@@ -311,10 +311,12 @@
         placeAssignment: document.getElementById('earn-place').value,
         reason: 'Overtime',
       });
+      transactions.push(tx);
       earnForm.reset();
       earnDateEl.value = todayStr();
-      await refresh();
+      render();
       showToast('Overtime request submitted (' + formatHours(tx.hours) + '). Waiting for approval.', 'success');
+      refresh().catch(() => {});
     } catch (err) {
       if (handleAuthError(err)) return;
       showToast(err.message, 'error');
@@ -332,10 +334,12 @@
         designation: document.getElementById('use-designation').value,
         reason: 'Offset',
       });
+      transactions.push(tx);
       useForm.reset();
       useDateEl.value = todayStr();
-      await refresh();
+      render();
       showToast('Offset request submitted (' + formatHours(tx.hours) + '). Waiting for approval.', 'success');
+      refresh().catch(() => {});
     } catch (err) {
       if (handleAuthError(err)) return;
       showToast(err.message, 'error');
@@ -513,7 +517,7 @@
     refresh().catch((err) => {
       if (err && err.status === 401) handleAuthError(err);
     });
-  }, 2000);
+  }, 1500);
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {

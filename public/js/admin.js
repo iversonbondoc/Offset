@@ -235,9 +235,12 @@
     const approve = btn.dataset.action === 'approve';
     btn.disabled = true;
     try {
-      await Api.reviewTransaction(id, approve ? 'approved' : 'rejected');
-      await refresh();
+      const updated = await Api.reviewTransaction(id, approve ? 'approved' : 'rejected');
+      const index = transactions.findIndex((t) => t.id === id);
+      if (index !== -1) transactions[index] = Object.assign({}, transactions[index], updated);
+      render();
       showToast('Request ' + (approve ? 'approved' : 'rejected') + '.', 'success');
+      refresh().catch(() => {});
     } catch (err) {
       if (handleAuthError(err)) return;
       showToast(err.message, 'error');

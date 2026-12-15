@@ -1,6 +1,7 @@
 {
   "version": 2,
   "outputDirectory": "public",
+  "regions": ["sin1"],
   "rewrites": [
     { "source": "/", "destination": "/index.html" }
   ],
