@@ -1,8 +1,12 @@
 {
   "version": 2,
   "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/api/:path*", "destination": "/api/handler?path=:path*" }
+  ],
   "functions": {
-    "api/[...path].js": {
+    "api/handler.js": {
       "maxDuration": 30
     }
   }

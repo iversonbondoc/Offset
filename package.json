@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Offset (overtime credit) leave management system",
-  "type": "module",
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",

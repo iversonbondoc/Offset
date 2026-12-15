@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+const { createHash, createHmac, randomBytes } = require('node:crypto');
 
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_DATABASE_ID = 'a0d972f9-3fef-485e-8d0b-9a884f2838e6';
@@ -563,15 +563,22 @@ async function handleApi(req, res, url) {
   }
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     const url = new URL(req.url || '/', 'http://localhost');
-    if (!url.pathname.startsWith('/api')) {
+    let pathname = url.pathname;
+    if (pathname === '/api/handler' || pathname === '/api/handler.js') {
+      const p = url.searchParams.get('path') || '';
+      pathname = '/api' + (p ? '/' + p.replace(/^\/+/, '') : '');
+    }
+    if (!pathname.startsWith('/api')) {
       return json(res, 404, { error: 'Not found' });
     }
-    await handleApi(req, res, url);
+    await handleApi(req, res, { pathname });
   } catch (err) {
     console.error(err);
     return json(res, 500, { error: 'Internal server error' });
   }
 }
+
+module.exports = handler;
