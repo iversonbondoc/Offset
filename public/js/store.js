@@ -76,11 +76,11 @@
     },
 
     async updatePassword(currentPassword, newPassword) {
-      await api('PUT', '/api/me/password', { currentPassword, newPassword });
+      await api('PUT', '/api/me-password', { currentPassword, newPassword });
     },
 
     async updateAvatar(avatar) {
-      const data = await api('PUT', '/api/me/avatar', { avatar });
+      const data = await api('PUT', '/api/me-avatar', { avatar });
       return data.user;
     },
 
@@ -95,7 +95,7 @@
     },
 
     async deleteUser(id) {
-      await api('DELETE', '/api/users/' + encodeURIComponent(id));
+      await api('DELETE', '/api/users?id=' + encodeURIComponent(id));
     },
 
     async getTransactions() {
@@ -109,7 +109,7 @@
     },
 
     async reviewTransaction(id, status) {
-      const data = await api('POST', '/api/transactions/' + encodeURIComponent(id) + '/review', { status });
+      const data = await api('POST', '/api/transactions-review?id=' + encodeURIComponent(id), { status });
       return data.transaction;
     },
   };

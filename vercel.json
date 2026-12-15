@@ -2,11 +2,10 @@
   "version": 2,
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/", "destination": "/index.html" },
-    { "source": "/api/:path*", "destination": "/api/handler?path=:path*" }
+    { "source": "/", "destination": "/index.html" }
   ],
   "functions": {
-    "api/handler.js": {
+    "api/*.js": {
       "maxDuration": 30
     }
   }

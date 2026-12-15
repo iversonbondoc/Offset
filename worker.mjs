@@ -338,7 +338,7 @@ async function handleApi(request, env, url) {
       return json(200, { user: publicUser(authUser) });
     }
 
-    if (method === 'PUT' && path === '/api/me/password') {
+    if (method === 'PUT' && (path === '/api/me/password' || path === '/api/me-password')) {
       const body = await readJson(request);
       const currentPassword = String(body.currentPassword || '');
       const newPassword = String(body.newPassword || '');
@@ -351,7 +351,7 @@ async function handleApi(request, env, url) {
       return json(200, { ok: true });
     }
 
-    if (method === 'PUT' && path === '/api/me/avatar') {
+    if (method === 'PUT' && (path === '/api/me/avatar' || path === '/api/me-avatar')) {
       const body = await readJson(request, 2000000);
       const avatar = body.avatar;
       let value;
@@ -400,9 +400,10 @@ async function handleApi(request, env, url) {
     }
 
     const userMatch = /^\/api\/users\/([^/]+)$/.exec(path);
-    if (method === 'DELETE' && userMatch) {
+    if (method === 'DELETE' && (userMatch || path === '/api/users')) {
       if (authUser.role !== 'admin') throw new HttpError(403, 'Admin access required');
-      const targetId = decodeURIComponent(userMatch[1]);
+      const targetId = userMatch ? decodeURIComponent(userMatch[1]) : url.searchParams.get('id') || '';
+      if (!targetId) throw new HttpError(400, 'User id is required');
       const targetRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
       if (!targetRow) throw new HttpError(404, 'User not found');
       if (targetRow.role === 'admin') throw new HttpError(400, 'Admin accounts cannot be removed');
@@ -475,9 +476,10 @@ async function handleApi(request, env, url) {
     }
 
     const reviewMatch = /^\/api\/transactions\/([^/]+)\/review$/.exec(path);
-    if (method === 'POST' && reviewMatch) {
+    if (method === 'POST' && (reviewMatch || path === '/api/transactions-review')) {
       if (authUser.role !== 'admin') throw new HttpError(403, 'Admin access required');
-      const txId = decodeURIComponent(reviewMatch[1]);
+      const txId = reviewMatch ? decodeURIComponent(reviewMatch[1]) : url.searchParams.get('id') || '';
+      if (!txId) throw new HttpError(400, 'Request id is required');
       const body = await readJson(request);
       const status = body.status;
       if (status !== 'approved' && status !== 'rejected') throw new HttpError(400, 'Invalid review status');
