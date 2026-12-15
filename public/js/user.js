@@ -509,8 +509,17 @@
   init();
 
   setInterval(() => {
+    if (document.hidden) return;
     refresh().catch((err) => {
       if (err && err.status === 401) handleAuthError(err);
     });
-  }, 3000);
+  }, 2000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      refresh().catch((err) => {
+        if (err && err.status === 401) handleAuthError(err);
+      });
+    }
+  });
 })();

@@ -435,8 +435,17 @@
   }
 
   setInterval(() => {
+    if (document.hidden) return;
     refresh().catch((err) => {
       if (err && err.status === 401) handleAuthError(err);
     });
-  }, 2000);
+  }, 1500);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      refresh().catch((err) => {
+        if (err && err.status === 401) handleAuthError(err);
+      });
+    }
+  });
 })();
