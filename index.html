@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offset - Sign in</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-body">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-panel">
+        <div class="auth-panel-inner">
+          <h1 class="auth-title" id="auth-title">Sign in</h1>
+
+          <form id="login-form" class="auth-form" novalidate>
+            <div class="field">
+              <label for="login-username">Username</label>
+              <input id="login-username" type="text" placeholder="Your username" required autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input id="login-password" type="password" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            <p class="form-error" id="login-error" hidden></p>
+            <button class="btn auth-submit" type="submit">Sign in</button>
+            <p class="auth-switch">Need an account? Ask your administrator.</p>
+          </form>
+
+          <div class="demo-row">
+            <span>Demo:</span>
+            <button type="button" class="cred" data-username="admin" data-password="admin">admin / admin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-visual">
+        <div class="visual-art">
+          <svg viewBox="0 0 320 320" role="img" aria-label="Cute character holding a lightning bolt and a shield">
+            <defs>
+              <radialGradient id="bodyGrad" cx="42%" cy="32%" r="75%">
+                <stop offset="0%" stop-color="#fce9a2"/>
+                <stop offset="60%" stop-color="#f7d774"/>
+                <stop offset="100%" stop-color="#efc653"/>
+              </radialGradient>
+              <radialGradient id="boltGrad" cx="35%" cy="25%" r="85%">
+                <stop offset="0%" stop-color="#fbe08a"/>
+                <stop offset="100%" stop-color="#e9b83e"/>
+              </radialGradient>
+              <radialGradient id="shieldGrad" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#e7dfd2"/>
+                <stop offset="100%" stop-color="#cbc0ae"/>
+              </radialGradient>
+            </defs>
+
+            <ellipse cx="160" cy="289" rx="86" ry="14" fill="#e3dccd"/>
+
+            <rect x="116" y="40" width="26" height="78" rx="13" fill="url(#bodyGrad)" transform="rotate(-10 129 79)"/>
+            <rect x="178" y="40" width="26" height="78" rx="13" fill="url(#bodyGrad)" transform="rotate(10 191 79)"/>
+
+            <ellipse cx="160" cy="190" rx="86" ry="92" fill="url(#bodyGrad)"/>
+
+            <ellipse cx="130" cy="276" rx="26" ry="15" fill="#efc653"/>
+            <ellipse cx="190" cy="276" rx="26" ry="15" fill="#efc653"/>
+
+            <circle cx="128" cy="176" r="7.5" fill="#3a3223"/>
+            <circle cx="192" cy="176" r="7.5" fill="#3a3223"/>
+            <circle cx="130.5" cy="173.5" r="2.2" fill="#fff"/>
+            <circle cx="194.5" cy="173.5" r="2.2" fill="#fff"/>
+
+            <path d="M147 197 Q 160 210 173 197" fill="none" stroke="#3a3223" stroke-width="4.5" stroke-linecap="round"/>
+
+            <circle cx="108" cy="201" r="10" fill="#f3a98c" opacity="0.75"/>
+            <circle cx="212" cy="201" r="10" fill="#f3a98c" opacity="0.75"/>
+
+            <polygon points="96,84 62,150 86,150 68,214 124,134 96,134 114,84" fill="url(#boltGrad)" stroke="#e0ae35" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse cx="104" cy="204" rx="15" ry="12" fill="url(#bodyGrad)"/>
+
+            <ellipse cx="218" cy="206" rx="18" ry="14" fill="url(#bodyGrad)"/>
+            <circle cx="244" cy="216" r="34" fill="url(#shieldGrad)"/>
+            <circle cx="244" cy="216" r="23" fill="none" stroke="#b9ad99" stroke-width="4"/>
+            <circle cx="244" cy="216" r="9" fill="#b3a794"/>
+          </svg>
+        </div>
+
+        <div class="visual-card">
+          <p class="visual-text">Turn extra hours into time back. Log overtime, request an offset, and let your admin approve it.</p>
+          <div class="visual-controls">
+            <span class="vc-chip vc-plus">+</span>
+            <span class="vc-chip">Overtime credit</span>
+            <span class="vc-chip vc-model">Offset balance</span>
+            <span class="vc-arrow">&#8593;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

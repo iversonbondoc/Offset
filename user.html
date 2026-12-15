@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offset — My Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">O</span>
+        <span>Offset</span>
+      </div>
+      <nav class="nav">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#requests">My requests</a>
+        <a href="#settings">Settings</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="who">
+          <div class="avatar" id="user-avatar">?</div>
+          <div>
+            <div class="who-name" id="user-name">—</div>
+            <div class="who-role">Staff</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm logout-btn" id="logout-btn" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-head" id="overview">
+        <div>
+          <h1 id="greeting">Welcome back</h1>
+          <p class="subtitle" id="today"></p>
+        </div>
+        <span class="page-badge">Staff portal</span>
+      </header>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>Log overtime</h2>
+          <p class="card-sub">Record extra hours you worked. Your admin will review it.</p>
+          <form id="earn-form" novalidate>
+            <div class="field">
+              <label for="earn-hours">Hours</label>
+              <select id="earn-hours" required>
+                <option value="4">4 hours</option>
+                <option value="8">8 hours</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="earn-date">Date worked</label>
+              <input id="earn-date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="earn-reason">Reason</label>
+              <textarea id="earn-reason" rows="2" placeholder="What did you work on?" required></textarea>
+            </div>
+            <button class="btn btn-block" type="submit">Submit overtime</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Use offset</h2>
+          <p class="card-sub">Request absence covered by your approved offset balance.</p>
+          <form id="use-form" novalidate>
+            <div class="field">
+              <label for="use-hours">Hours</label>
+              <select id="use-hours" required>
+                <option value="4">4 hours</option>
+                <option value="8">8 hours</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="use-date">Date of absence</label>
+              <input id="use-date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="use-reason">Reason</label>
+              <textarea id="use-reason" rows="2" placeholder="e.g. Personal errand" required></textarea>
+            </div>
+            <p class="form-hint" id="available-hint"></p>
+            <button class="btn btn-block btn-dark" type="submit">Request offset</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card" id="requests">
+        <div class="section-head">
+          <div>
+            <h2>My requests</h2>
+            <p class="card-sub">All overtime and offset requests you have submitted.</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="history-wrap"></div>
+      </section>
+
+      <section class="card" id="settings">
+        <div class="section-head">
+          <div>
+            <h2>Settings</h2>
+            <p class="card-sub">Update your nickname, profile photo, and password.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-block">
+            <h3>Profile</h3>
+            <div class="profile-preview">
+              <div class="avatar avatar-lg" id="settings-avatar">?</div>
+              <div class="profile-photo-actions">
+                <div class="photo-buttons">
+                  <button type="button" class="btn btn-sm" id="upload-photo-btn">Upload image</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="camera-photo-btn">Take a picture</button>
+                  <button type="button" class="btn btn-sm btn-reject" id="remove-photo-btn" hidden>Remove</button>
+                </div>
+                <p class="form-hint">Square photos look best.</p>
+                <input type="file" id="photo-input" accept="image/*" hidden>
+              </div>
+            </div>
+
+            <form id="nickname-form" novalidate>
+              <div class="field">
+                <label for="nickname-input">Nickname</label>
+                <input id="nickname-input" type="text" maxlength="30" placeholder="How should we call you?">
+              </div>
+              <div class="field">
+                <label for="settings-username">Username</label>
+                <input id="settings-username" type="text" disabled>
+              </div>
+              <button class="btn" type="submit">Save nickname</button>
+            </form>
+          </div>
+
+          <div class="settings-block">
+            <h3>Change password</h3>
+            <form id="password-form" novalidate>
+              <div class="field">
+                <label for="current-password">Current password</label>
+                <input id="current-password" type="password" required autocomplete="current-password">
+              </div>
+              <div class="field">
+                <label for="new-password">New password</label>
+                <input id="new-password" type="password" minlength="6" required autocomplete="new-password">
+              </div>
+              <div class="field">
+                <label for="confirm-password">Confirm new password</label>
+                <input id="confirm-password" type="password" minlength="6" required autocomplete="new-password">
+              </div>
+              <button class="btn btn-dark" type="submit">Update password</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="camera-modal" hidden>
+    <div class="modal-card">
+      <h2>Take a picture</h2>
+      <div class="camera-frame">
+        <video id="camera-video" autoplay playsinline muted></video>
+      </div>
+      <p class="form-hint" id="camera-hint">Allow camera access to take a photo.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="camera-cancel">Cancel</button>
+        <button type="button" class="btn btn-sm" id="camera-capture">Capture</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/user.js"></script>
+</body>
+</html>
