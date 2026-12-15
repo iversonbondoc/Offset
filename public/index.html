@@ -7,93 +7,122 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="auth-body">
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-panel">
-        <div class="auth-panel-inner">
-          <h1 class="auth-title" id="auth-title">Sign in</h1>
-
-          <form id="login-form" class="auth-form" novalidate>
-            <div class="field">
-              <label for="login-username">Username</label>
-              <input id="login-username" type="text" placeholder="Your username" required autocomplete="username">
-            </div>
-            <div class="field">
-              <label for="login-password">Password</label>
-              <input id="login-password" type="password" placeholder="••••••••" required autocomplete="current-password">
-            </div>
-            <p class="form-error" id="login-error" hidden></p>
-            <button class="btn auth-submit" type="submit">Sign in</button>
-            <p class="auth-switch">Need an account? Ask your administrator.</p>
-          </form>
-
-          <div class="demo-row">
-            <span>Demo:</span>
-            <button type="button" class="cred" data-username="admin" data-password="admin">admin / admin</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="auth-visual">
-        <div class="visual-art">
-          <svg viewBox="0 0 320 320" role="img" aria-label="Cute character holding a lightning bolt and a shield">
-            <defs>
-              <radialGradient id="bodyGrad" cx="42%" cy="32%" r="75%">
-                <stop offset="0%" stop-color="#fce9a2"/>
-                <stop offset="60%" stop-color="#f7d774"/>
-                <stop offset="100%" stop-color="#efc653"/>
-              </radialGradient>
-              <radialGradient id="boltGrad" cx="35%" cy="25%" r="85%">
-                <stop offset="0%" stop-color="#fbe08a"/>
-                <stop offset="100%" stop-color="#e9b83e"/>
-              </radialGradient>
-              <radialGradient id="shieldGrad" cx="35%" cy="30%" r="80%">
-                <stop offset="0%" stop-color="#e7dfd2"/>
-                <stop offset="100%" stop-color="#cbc0ae"/>
-              </radialGradient>
-            </defs>
-
-            <ellipse cx="160" cy="289" rx="86" ry="14" fill="#e3dccd"/>
-
-            <rect x="116" y="40" width="26" height="78" rx="13" fill="url(#bodyGrad)" transform="rotate(-10 129 79)"/>
-            <rect x="178" y="40" width="26" height="78" rx="13" fill="url(#bodyGrad)" transform="rotate(10 191 79)"/>
-
-            <ellipse cx="160" cy="190" rx="86" ry="92" fill="url(#bodyGrad)"/>
-
-            <ellipse cx="130" cy="276" rx="26" ry="15" fill="#efc653"/>
-            <ellipse cx="190" cy="276" rx="26" ry="15" fill="#efc653"/>
-
-            <circle cx="128" cy="176" r="7.5" fill="#3a3223"/>
-            <circle cx="192" cy="176" r="7.5" fill="#3a3223"/>
-            <circle cx="130.5" cy="173.5" r="2.2" fill="#fff"/>
-            <circle cx="194.5" cy="173.5" r="2.2" fill="#fff"/>
-
-            <path d="M147 197 Q 160 210 173 197" fill="none" stroke="#3a3223" stroke-width="4.5" stroke-linecap="round"/>
-
-            <circle cx="108" cy="201" r="10" fill="#f3a98c" opacity="0.75"/>
-            <circle cx="212" cy="201" r="10" fill="#f3a98c" opacity="0.75"/>
-
-            <polygon points="96,84 62,150 86,150 68,214 124,134 96,134 114,84" fill="url(#boltGrad)" stroke="#e0ae35" stroke-width="3" stroke-linejoin="round"/>
-            <ellipse cx="104" cy="204" rx="15" ry="12" fill="url(#bodyGrad)"/>
-
-            <ellipse cx="218" cy="206" rx="18" ry="14" fill="url(#bodyGrad)"/>
-            <circle cx="244" cy="216" r="34" fill="url(#shieldGrad)"/>
-            <circle cx="244" cy="216" r="23" fill="none" stroke="#b9ad99" stroke-width="4"/>
-            <circle cx="244" cy="216" r="9" fill="#b3a794"/>
+  <div class="auth-split">
+    <section class="auth-left">
+      <header class="auth-brand">
+        <span class="auth-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
           </svg>
+        </span>
+        <div>
+          <div class="auth-brand-name">Palayan City ICT Office</div>
+          <div class="auth-brand-sub">Overtime &amp; Work Offset Portal</div>
         </div>
+      </header>
 
-        <div class="visual-card">
-          <p class="visual-text">Turn extra hours into time back. Log overtime, request an offset, and let your admin approve it.</p>
-          <div class="visual-controls">
-            <span class="vc-chip vc-plus">+</span>
-            <span class="vc-chip">Overtime credit</span>
-            <span class="vc-chip vc-model">Offset balance</span>
-            <span class="vc-arrow">&#8593;</span>
+      <div class="auth-form-area">
+        <h1 class="auth-title" id="auth-title">Sign in</h1>
+        <p class="auth-lead">Enter your ICTO credentials to log overtime and manage work offset credits.</p>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="field">
+            <label for="login-username">Username</label>
+            <div class="input-wrap">
+              <span class="input-icon-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5"/>
+                  <path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/>
+                </svg>
+              </span>
+              <input id="login-username" type="text" placeholder="Your ICTO username" required autocomplete="username">
+            </div>
           </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <div class="password-wrap input-wrap">
+              <span class="input-icon-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="10.5" width="14" height="9.5" rx="2"/>
+                  <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>
+                </svg>
+              </span>
+              <input id="login-password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+              <button type="button" class="password-toggle" aria-label="Show password"></button>
+            </div>
+          </div>
+          <p class="form-error" id="login-error" hidden></p>
+          <button class="btn auth-submit" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+              <path d="M9 8l4 4-4 4"/>
+              <path d="M13 12H3"/>
+            </svg>
+            Sign in to portal
+          </button>
+        </form>
+
+        <div class="auth-divider-line"></div>
+        <p class="auth-switch">Need an account? Ask your ICTO administrator.</p>
+      </div>
+
+      <footer class="auth-footer">
+        <span>City Government of Palayan &middot; ICTO</span>
+        <span>v2.4</span>
+      </footer>
+    </section>
+
+    <section class="auth-right">
+      <div class="auth-right-top">
+        <span class="status-pill"><span class="status-dot"></span> CTO &amp; Offset System &middot; Active</span>
+        <span class="loc-text">Palayan City Hall Complex, Nueva Ecija</span>
+      </div>
+
+      <div class="auth-showcase">
+        <div class="showcase-image">
+          <img src="images/signin-building.jpg" alt="Isometric illustration of Palayan City Hall with courtyard, trees, and fountain pond">
+        </div>
+        <h2 class="showcase-title">Turn extra hours into time back.</h2>
+        <p class="showcase-text">Log overtime rendered for municipal systems, request a work offset, and let your ICTO administrator approve it in one place.</p>
+      </div>
+
+      <div class="showcase-features">
+        <div class="feature-card">
+          <div class="feature-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5"/>
+              <path d="M12 7.5V12l3 2"/>
+            </svg>
+            <span>Log overtime</span>
+          </div>
+          <p>Record extra duty hours with ticket or deployment notes.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="5.5" width="16" height="14" rx="2"/>
+              <path d="M8 3.5v3M16 3.5v3M4 10h16"/>
+              <path d="M9.5 14.5l2 2 3.5-3.5"/>
+            </svg>
+            <span>Request offset</span>
+          </div>
+          <p>Apply earned CTO credits toward upcoming workdays.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5l7 2.7v5.3c0 4.3-2.9 7.5-7 9-4.1-1.5-7-4.7-7-9V6.2l7-2.7Z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <span>Admin approval</span>
+          </div>
+          <p>Track supervisor sign-off and updated offset balances.</p>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 
   <div class="toast" id="toast"></div>

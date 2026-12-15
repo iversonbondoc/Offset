@@ -1,6 +1,7 @@
-const DATA_KEY = 'offset_db_v1';
-const SECRET_KEY = 'offset_secret_v1';
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+let schemaReady = false;
+let secretCache = null;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -105,13 +106,84 @@ async function readJson(request, maxBytes) {
   }
 }
 
-async function getSecret(env) {
-  let secret = await env.OFFSET_KV.get(SECRET_KEY);
-  if (!secret) {
-    secret = randomHex(32);
-    await env.OFFSET_KV.put(SECRET_KEY, secret);
+async function ensureSchema(env) {
+  if (schemaReady) return;
+
+  await env.DB.batch([
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS users (' +
+        'id TEXT PRIMARY KEY, ' +
+        'name TEXT NOT NULL, ' +
+        'username TEXT NOT NULL UNIQUE, ' +
+        'nickname TEXT NOT NULL DEFAULT \'\', ' +
+        'avatar TEXT, ' +
+        'password TEXT NOT NULL, ' +
+        'role TEXT NOT NULL DEFAULT \'user\', ' +
+        'created_at TEXT NOT NULL)'
+    ),
+    env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS transactions (' +
+        'id TEXT PRIMARY KEY, ' +
+        'user_id TEXT NOT NULL, ' +
+        'type TEXT NOT NULL, ' +
+        'hours REAL NOT NULL, ' +
+        'date TEXT NOT NULL, ' +
+        'reason TEXT NOT NULL, ' +
+        'status TEXT NOT NULL DEFAULT \'pending\', ' +
+        'created_at TEXT NOT NULL, ' +
+        'reviewed_by TEXT, ' +
+        'reviewed_at TEXT, ' +
+        'office_dept TEXT, ' +
+        'designation TEXT, ' +
+        'place_assignment TEXT, ' +
+        'purpose TEXT)'
+    ),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
+  ]);
+
+  const countRow = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first();
+  if (!countRow || Number(countRow.c) === 0) {
+    await seedData(env);
   }
-  return secret;
+
+  schemaReady = true;
+}
+
+async function seedData(env) {
+  const adminHash = await hashPassword('admin');
+  const staffHash = await hashPassword('staff123');
+  const statements = [
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO users (id, name, username, nickname, avatar, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind('u_admin', 'Admin', 'admin', '', null, adminHash, 'admin', isoDaysAgo(30)),
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO users (id, name, username, nickname, avatar, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind('u_staff', 'Juan Dela Cruz', 'staff', '', null, staffHash, 'user', isoDaysAgo(20)),
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(uid('tx'), 'u_staff', 'earn', 8, dateDaysAgo(12), 'Weekend system migration support', 'approved', isoDaysAgo(12), 'u_admin', isoDaysAgo(11)),
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(uid('tx'), 'u_staff', 'use', 4, dateDaysAgo(5), 'Doctor appointment', 'approved', isoDaysAgo(6), 'u_admin', isoDaysAgo(5)),
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(uid('tx'), 'u_staff', 'earn', 4, dateDaysAgo(1), 'Extended shift for month-end reports', 'pending', isoDaysAgo(1), null, null),
+  ];
+  await env.DB.batch(statements);
+}
+
+async function getSecret(env) {
+  if (secretCache) return secretCache;
+  let row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'token_secret'").first();
+  if (!row) {
+    await env.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('token_secret', ?)")
+      .bind(randomHex(32))
+      .run();
+    row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'token_secret'").first();
+  }
+  secretCache = row.value;
+  return secretCache;
 }
 
 async function createToken(userId, env) {
@@ -138,109 +210,36 @@ async function verifyToken(token, env) {
   }
 }
 
-async function seedIfNeeded(env) {
-  const existing = await env.OFFSET_KV.get(DATA_KEY);
-  if (existing) {
-    try {
-      const parsed = JSON.parse(existing);
-      if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.transactions)) {
-        return;
-      }
-    } catch (err) {
-      // reseed below
-    }
-  }
-
-  const users = [
-    {
-      id: 'u_admin',
-      name: 'Admin',
-      username: 'admin',
-      nickname: '',
-      avatar: null,
-      password: await hashPassword('admin'),
-      role: 'admin',
-      createdAt: isoDaysAgo(30),
-    },
-    {
-      id: 'u_staff',
-      name: 'Juan Dela Cruz',
-      username: 'staff',
-      nickname: '',
-      avatar: null,
-      password: await hashPassword('staff123'),
-      role: 'user',
-      createdAt: isoDaysAgo(20),
-    },
-  ];
-
-  const transactions = [
-    {
-      id: uid('tx'),
-      userId: 'u_staff',
-      type: 'earn',
-      hours: 8,
-      date: dateDaysAgo(12),
-      reason: 'Weekend system migration support',
-      status: 'approved',
-      createdAt: isoDaysAgo(12),
-      reviewedBy: 'u_admin',
-      reviewedAt: isoDaysAgo(11),
-    },
-    {
-      id: uid('tx'),
-      userId: 'u_staff',
-      type: 'use',
-      hours: 4,
-      date: dateDaysAgo(5),
-      reason: 'Doctor appointment',
-      status: 'approved',
-      createdAt: isoDaysAgo(6),
-      reviewedBy: 'u_admin',
-      reviewedAt: isoDaysAgo(5),
-    },
-    {
-      id: uid('tx'),
-      userId: 'u_staff',
-      type: 'earn',
-      hours: 4,
-      date: dateDaysAgo(1),
-      reason: 'Extended shift for month-end reports',
-      status: 'pending',
-      createdAt: isoDaysAgo(1),
-      reviewedBy: null,
-      reviewedAt: null,
-    },
-  ];
-
-  await env.OFFSET_KV.put(DATA_KEY, JSON.stringify({ users, transactions }));
+function rowToUser(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    username: row.username,
+    nickname: row.nickname || '',
+    avatar: row.avatar || null,
+    password: row.password,
+    role: row.role,
+    createdAt: row.created_at,
+  };
 }
 
-async function loadDb(env) {
-  const raw = await env.OFFSET_KV.get(DATA_KEY);
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.transactions)) {
-        return parsed;
-      }
-    } catch (err) {
-      // fall through to seed
-    }
-  }
-  await seedIfNeeded(env);
-  const fresh = await env.OFFSET_KV.get(DATA_KEY);
-  return JSON.parse(fresh);
-}
-
-async function saveDb(env, db) {
-  const value = JSON.stringify(db);
-  try {
-    await env.OFFSET_KV.put(DATA_KEY, value);
-  } catch (err) {
-    await new Promise((resolve) => setTimeout(resolve, 1100));
-    await env.OFFSET_KV.put(DATA_KEY, value);
-  }
+function rowToTransaction(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    hours: row.hours,
+    date: row.date,
+    reason: row.reason,
+    status: row.status,
+    createdAt: row.created_at,
+    reviewedBy: row.reviewed_by || null,
+    reviewedAt: row.reviewed_at || null,
+    officeDept: row.office_dept || '',
+    designation: row.designation || '',
+    placeAssignment: row.place_assignment || '',
+    purpose: row.purpose || '',
+  };
 }
 
 function publicUser(user) {
@@ -255,19 +254,13 @@ function publicUser(user) {
   };
 }
 
-function findUserByUsername(db, username) {
-  const target = String(username || '').trim().toLowerCase();
-  return db.users.find((u) => String(u.username || '').toLowerCase() === target) || null;
-}
-
-function balanceFor(db, userId) {
+function balanceFromRows(rows) {
   let earned = 0;
   let used = 0;
   let pendingEarn = 0;
   let pendingUse = 0;
 
-  db.transactions.forEach((t) => {
-    if (t.userId !== userId) return;
+  rows.forEach((t) => {
     if (t.status === 'approved') {
       if (t.type === 'earn') earned += t.hours;
       else used += t.hours;
@@ -280,37 +273,31 @@ function balanceFor(db, userId) {
   return { earned, used, pendingEarn, pendingUse, available: earned - used };
 }
 
-function validateNewUser(db, body) {
+async function getBalance(env, userId) {
+  const result = await env.DB.prepare('SELECT type, status, hours FROM transactions WHERE user_id = ?')
+    .bind(userId)
+    .all();
+  return balanceFromRows(result.results || []);
+}
+
+function validateNewUser(body) {
   const name = String(body.name || '').trim();
   const username = String(body.username || '').trim().toLowerCase();
   const password = String(body.password || '');
   if (!name) throw new HttpError(400, 'Name is required');
   if (!/^[a-z]{3,20}$/.test(username)) throw new HttpError(400, 'Username must be 3-20 letters only');
   if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
-  if (findUserByUsername(db, username)) throw new HttpError(409, 'Username is already taken');
   return { name, username, password };
 }
 
-async function makeUser({ name, username, password, role }) {
-  return {
-    id: uid('u'),
-    name,
-    username,
-    nickname: '',
-    avatar: null,
-    password: await hashPassword(password),
-    role,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-async function getAuthUser(request, db, env) {
+async function getAuthUser(request, env) {
   const header = request.headers.get('Authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return null;
   const userId = await verifyToken(match[1], env);
   if (!userId) return null;
-  return db.users.find((u) => u.id === userId) || null;
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first();
+  return row ? rowToUser(row) : null;
 }
 
 async function handleApi(request, env, url) {
@@ -318,13 +305,15 @@ async function handleApi(request, env, url) {
   const path = url.pathname;
 
   try {
-    const db = await loadDb(env);
+    await ensureSchema(env);
 
     if (method === 'POST' && path === '/api/login') {
       const body = await readJson(request);
-      const user = findUserByUsername(db, body.username);
+      const username = String(body.username || '').trim().toLowerCase();
+      const row = await env.DB.prepare('SELECT * FROM users WHERE lower(username) = ?').bind(username).first();
       const hash = await hashPassword(String(body.password || ''));
-      if (!user || user.password !== hash) throw new HttpError(401, 'Incorrect username or password');
+      if (!row || row.password !== hash) throw new HttpError(401, 'Incorrect username or password');
+      const user = rowToUser(row);
       const token = await createToken(user.id, env);
       return json(200, { user: publicUser(user), token });
     }
@@ -333,7 +322,7 @@ async function handleApi(request, env, url) {
       return json(200, { ok: true });
     }
 
-    const authUser = await getAuthUser(request, db, env);
+    const authUser = await getAuthUser(request, env);
     if (!authUser) throw new HttpError(401, 'Please sign in again');
 
     if (method === 'GET' && path === '/api/me') {
@@ -344,8 +333,8 @@ async function handleApi(request, env, url) {
       const body = await readJson(request);
       const nickname = String(body.nickname || '').trim();
       if (nickname.length > 30) throw new HttpError(400, 'Nickname must be 30 characters or fewer');
+      await env.DB.prepare('UPDATE users SET nickname = ? WHERE id = ?').bind(nickname, authUser.id).run();
       authUser.nickname = nickname;
-      await saveDb(env, db);
       return json(200, { user: publicUser(authUser) });
     }
 
@@ -357,38 +346,56 @@ async function handleApi(request, env, url) {
         throw new HttpError(400, 'Current password is incorrect');
       }
       if (newPassword.length < 6) throw new HttpError(400, 'New password must be at least 6 characters');
-      authUser.password = await hashPassword(newPassword);
-      await saveDb(env, db);
+      const newHash = await hashPassword(newPassword);
+      await env.DB.prepare('UPDATE users SET password = ? WHERE id = ?').bind(newHash, authUser.id).run();
       return json(200, { ok: true });
     }
 
     if (method === 'PUT' && path === '/api/me/avatar') {
       const body = await readJson(request, 2000000);
       const avatar = body.avatar;
+      let value;
       if (avatar === null || avatar === '') {
-        authUser.avatar = null;
+        value = null;
       } else if (typeof avatar === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
         if (avatar.length > 1500000) throw new HttpError(400, 'Image is too large. Please choose a smaller photo.');
-        authUser.avatar = avatar;
+        value = avatar;
       } else {
         throw new HttpError(400, 'Invalid image format');
       }
-      await saveDb(env, db);
+      await env.DB.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(value, authUser.id).run();
+      authUser.avatar = value;
       return json(200, { user: publicUser(authUser) });
     }
 
     if (method === 'GET' && path === '/api/users') {
       if (authUser.role !== 'admin') throw new HttpError(403, 'Admin access required');
-      return json(200, { users: db.users.map(publicUser) });
+      const result = await env.DB.prepare('SELECT * FROM users ORDER BY created_at ASC').all();
+      const users = (result.results || []).map(rowToUser).map(publicUser);
+      return json(200, { users });
     }
 
     if (method === 'POST' && path === '/api/users') {
       if (authUser.role !== 'admin') throw new HttpError(403, 'Admin access required');
       const body = await readJson(request);
-      const { name, username, password } = validateNewUser(db, body);
-      const user = await makeUser({ name, username, password, role: 'user' });
-      db.users.push(user);
-      await saveDb(env, db);
+      const { name, username, password } = validateNewUser(body);
+      const existing = await env.DB.prepare('SELECT id FROM users WHERE lower(username) = ?').bind(username).first();
+      if (existing) throw new HttpError(409, 'Username is already taken');
+      const user = {
+        id: uid('u'),
+        name,
+        username,
+        nickname: '',
+        avatar: null,
+        password: await hashPassword(password),
+        role: 'user',
+        createdAt: new Date().toISOString(),
+      };
+      await env.DB.prepare(
+        'INSERT INTO users (id, name, username, nickname, avatar, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      )
+        .bind(user.id, user.name, user.username, user.nickname, user.avatar, user.password, user.role, user.createdAt)
+        .run();
       return json(201, { user: publicUser(user) });
     }
 
@@ -396,20 +403,24 @@ async function handleApi(request, env, url) {
     if (method === 'DELETE' && userMatch) {
       if (authUser.role !== 'admin') throw new HttpError(403, 'Admin access required');
       const targetId = decodeURIComponent(userMatch[1]);
-      const target = db.users.find((u) => u.id === targetId);
-      if (!target) throw new HttpError(404, 'User not found');
-      if (target.role === 'admin') throw new HttpError(400, 'Admin accounts cannot be removed');
-      db.users = db.users.filter((u) => u.id !== targetId);
-      db.transactions = db.transactions.filter((t) => t.userId !== targetId);
-      await saveDb(env, db);
+      const targetRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      if (!targetRow) throw new HttpError(404, 'User not found');
+      if (targetRow.role === 'admin') throw new HttpError(400, 'Admin accounts cannot be removed');
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM transactions WHERE user_id = ?').bind(targetId),
+        env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId),
+      ]);
       return json(200, { ok: true });
     }
 
     if (method === 'GET' && path === '/api/transactions') {
-      const list = authUser.role === 'admin'
-        ? db.transactions
-        : db.transactions.filter((t) => t.userId === authUser.id);
-      return json(200, { transactions: list });
+      const result = authUser.role === 'admin'
+        ? await env.DB.prepare('SELECT * FROM transactions ORDER BY created_at DESC').all()
+        : await env.DB.prepare('SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC')
+            .bind(authUser.id)
+            .all();
+      const transactions = (result.results || []).map(rowToTransaction);
+      return json(200, { transactions });
     }
 
     if (method === 'POST' && path === '/api/transactions') {
@@ -417,17 +428,20 @@ async function handleApi(request, env, url) {
       const type = body.type;
       const hours = Number(body.hours);
       const date = String(body.date || '').trim();
-      const reason = String(body.reason || '').trim();
+      const reason = String(body.reason || '').trim() || (type === 'earn' ? 'Overtime' : 'Offset');
+      const officeDept = String(body.officeDept || '').trim().slice(0, 150);
+      const designation = String(body.designation || '').trim().slice(0, 150);
+      const placeAssignment = String(body.placeAssignment || '').trim().slice(0, 150);
+      const purpose = String(body.purpose || '').trim().slice(0, 200);
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
       if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
       if (!date) throw new HttpError(400, 'Date is required');
-      if (!reason) throw new HttpError(400, 'Reason is required');
 
       const rounded = Math.round(hours * 100) / 100;
       if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
       if (type === 'use') {
-        const bal = balanceFor(db, authUser.id);
+        const bal = await getBalance(env, authUser.id);
         if (rounded > bal.available) {
           throw new HttpError(400, 'You only have ' + formatHours(bal.available) + ' available');
         }
@@ -444,9 +458,19 @@ async function handleApi(request, env, url) {
         createdAt: new Date().toISOString(),
         reviewedBy: null,
         reviewedAt: null,
+        officeDept,
+        designation,
+        placeAssignment,
+        purpose,
       };
-      db.transactions.push(tx);
-      await saveDb(env, db);
+      await env.DB.prepare(
+        'INSERT INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at, office_dept, designation, place_assignment, purpose) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      )
+        .bind(
+          tx.id, tx.userId, tx.type, tx.hours, tx.date, tx.reason, tx.status, tx.createdAt, tx.reviewedBy, tx.reviewedAt,
+          tx.officeDept, tx.designation, tx.placeAssignment, tx.purpose
+        )
+        .run();
       return json(201, { transaction: tx });
     }
 
@@ -458,21 +482,25 @@ async function handleApi(request, env, url) {
       const status = body.status;
       if (status !== 'approved' && status !== 'rejected') throw new HttpError(400, 'Invalid review status');
 
-      const tx = db.transactions.find((t) => t.id === txId);
-      if (!tx) throw new HttpError(404, 'Request not found');
-      if (tx.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
+      const txRow = await env.DB.prepare('SELECT * FROM transactions WHERE id = ?').bind(txId).first();
+      if (!txRow) throw new HttpError(404, 'Request not found');
+      if (txRow.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
 
-      if (status === 'approved' && tx.type === 'use') {
-        const bal = balanceFor(db, tx.userId);
-        if (tx.hours > bal.available) {
+      if (status === 'approved' && txRow.type === 'use') {
+        const bal = await getBalance(env, txRow.user_id);
+        if (txRow.hours > bal.available) {
           throw new HttpError(400, 'Cannot approve: staff only has ' + formatHours(bal.available) + ' available');
         }
       }
 
+      const reviewedAt = new Date().toISOString();
+      await env.DB.prepare('UPDATE transactions SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?')
+        .bind(status, authUser.id, reviewedAt, txId)
+        .run();
+      const tx = rowToTransaction(txRow);
       tx.status = status;
       tx.reviewedBy = authUser.id;
-      tx.reviewedAt = new Date().toISOString();
-      await saveDb(env, db);
+      tx.reviewedAt = reviewedAt;
       return json(200, { transaction: tx });
     }
 

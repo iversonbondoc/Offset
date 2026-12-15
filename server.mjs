@@ -408,12 +408,11 @@ async function handleApi(req, res, url) {
       const type = body.type;
       const hours = Number(body.hours);
       const date = String(body.date || '').trim();
-      const reason = String(body.reason || '').trim();
+      const reason = String(body.reason || '').trim() || (type === 'earn' ? 'Overtime' : 'Offset');
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
       if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
       if (!date) throw new HttpError(400, 'Date is required');
-      if (!reason) throw new HttpError(400, 'Reason is required');
 
       const rounded = Math.round(hours * 100) / 100;
       if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
@@ -435,6 +434,10 @@ async function handleApi(req, res, url) {
         createdAt: new Date().toISOString(),
         reviewedBy: null,
         reviewedAt: null,
+        officeDept: String(body.officeDept || '').trim().slice(0, 150),
+        designation: String(body.designation || '').trim().slice(0, 150),
+        placeAssignment: String(body.placeAssignment || '').trim().slice(0, 150),
+        purpose: String(body.purpose || '').trim().slice(0, 200),
       };
       db.transactions.push(tx);
       await saveDb();

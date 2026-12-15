@@ -37,9 +37,9 @@
 
   document.getElementById('logout-btn').addEventListener('click', logout);
 
-  document.querySelectorAll('.nav a').forEach((link) => {
+  document.querySelectorAll('.admin-nav a').forEach((link) => {
     link.addEventListener('click', () => {
-      document.querySelectorAll('.nav a').forEach((l) => l.classList.remove('active'));
+      document.querySelectorAll('.admin-nav a').forEach((l) => l.classList.remove('active'));
       link.classList.add('active');
     });
   });
@@ -66,7 +66,7 @@
     setAvatarElement(avatarEl, me);
     setAvatarElement(settingsAvatarEl, me);
     nameEl.textContent = displayName(me);
-    greetingEl.textContent = 'Welcome back, ' + displayName(me).split(' ')[0];
+    greetingEl.textContent = 'Welcome back, ' + displayName(me);
     usernameInput.value = me.username;
     if (resetNicknameInput) nicknameInput.value = me.nickname || '';
     removePhotoBtn.hidden = !me.avatar;
@@ -77,20 +77,198 @@
     render();
   }
 
+  const ICONS = {
+    available: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 9.5h18"/><path d="M15.5 14.5h2.5"/></svg>',
+    used: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v3M16 3v3M4 10h16"/></svg>',
+    pending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><circle cx="12" cy="12.5" r="3.3"/><path d="M12 10.7v1.9l1.3.8"/></svg>',
+  };
+
+  function donutStatHtml(label, value, max, variant, hint, icon) {
+    const amount = Math.round(Number(value || 0) * 100) / 100;
+    const fraction = max > 0 ? Math.max(0, Math.min(1, amount / max)) : 0;
+    const radius = 48;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference * (1 - fraction);
+    const unit = Math.abs(amount) === 1 ? 'HR' : 'HRS';
+    return '<div class="staff-stat">' +
+      '<div class="staff-stat-top">' +
+        '<span class="staff-stat-label">' + escapeHtml(label) + '</span>' +
+        '<span class="staff-stat-icon">' + icon + '</span>' +
+      '</div>' +
+      '<div class="donut-wrap">' +
+        '<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="' + escapeHtml(label + ': ' + formatHours(amount)) + '">' +
+          '<circle class="donut-track" cx="60" cy="60" r="48"></circle>' +
+          '<circle class="donut-fill ' + escapeHtml(variant) + '" cx="60" cy="60" r="48" stroke-dasharray="' + circumference.toFixed(2) + '" stroke-dashoffset="' + dashOffset.toFixed(2) + '" transform="rotate(-90 60 60)"></circle>' +
+        '</svg>' +
+        '<div class="donut-center"><span class="donut-number">' + escapeHtml(String(amount)) + '</span><span class="donut-unit">' + unit + '</span></div>' +
+      '</div>' +
+      '<div class="donut-hint">' + escapeHtml(hint) + '</div>' +
+    '</div>';
+  }
+
+  function pendingStatHtml(bal, pendingCount) {
+    const totalPending = bal.pendingEarn + bal.pendingUse;
+    const requestWord = pendingCount === 1 ? 'request' : 'requests';
+    return '<div class="staff-stat">' +
+      '<div class="staff-stat-top">' +
+        '<span class="staff-stat-label">Pending approval</span>' +
+        '<span class="staff-stat-icon">' + ICONS.pending + '</span>' +
+      '</div>' +
+      '<div class="staff-pending-value">' + escapeHtml(formatHours(totalPending)) + '</div>' +
+      '<div class="staff-pending-hint">' + escapeHtml(pendingCount + ' ' + requestWord + ' awaiting admin review') + '</div>' +
+      '<div class="staff-split">' +
+        '<div><div class="split-label">Overtime</div><div class="split-value">' + escapeHtml(formatHours(bal.pendingEarn)) + '</div></div>' +
+        '<div><div class="split-label">Offset</div><div class="split-value">' + escapeHtml(formatHours(bal.pendingUse)) + '</div></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function hasApprovedOffsetUse() {
+    return transactions.some((t) => t.userId === me.id && t.type === 'use' && t.status === 'approved');
+  }
+
   function render() {
     const bal = computeBalance(transactions, me.id);
+    const pendingCount = transactions.filter((t) => t.userId === me.id && t.status === 'pending').length;
+    const canViewCto = hasApprovedOffsetUse();
+    const ctoSection = document.getElementById('cto-form');
+    const ctoLink = document.getElementById('view-cto-link');
+    if (ctoSection) ctoSection.hidden = !canViewCto;
+    if (ctoLink) ctoLink.hidden = !canViewCto;
     statsEl.innerHTML = [
-      statCardHtml('Available offset', formatHours(bal.available), 'primary', 'Approved overtime minus approved offset used'),
-      statCardHtml('Total used', formatHours(bal.used), '', 'Approved offset absences'),
-      statCardHtml(
-        'Pending approval',
-        formatHours(bal.pendingEarn + bal.pendingUse),
-        'warn',
-        formatHours(bal.pendingEarn) + ' overtime / ' + formatHours(bal.pendingUse) + ' offset'
-      ),
+      donutStatHtml('Available offset', bal.available, bal.earned, 'available', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.available),
+      donutStatHtml('Total used', bal.used, bal.earned, 'used', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.used),
+      pendingStatHtml(bal, pendingCount),
     ].join('');
     availableHint.innerHTML = 'Available to use: <strong>' + escapeHtml(formatHours(bal.available)) + '</strong> (requests are deducted once approved)';
     renderHistory();
+    prefillEmployeeDetails();
+    fillCtoForm();
+  }
+
+  const ctoAutoValues = {};
+
+  function setCtoAutoValue(id, value) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!el.value || el.value === ctoAutoValues[id]) {
+      el.value = value;
+      ctoAutoValues[id] = value;
+    }
+  }
+
+  function fillCtoForm() {
+    if (!document.getElementById('cto-emp-name')) return;
+    if (!hasApprovedOffsetUse()) return;
+    const mine = transactions
+      .filter((t) => t.userId === me.id)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const pickField = (field) => {
+      const found = mine.find((t) => t[field]);
+      return found ? found[field] : '';
+    };
+
+    const earnTx = mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
+    const useTxs = mine.filter((t) => t.type === 'use' && t.status === 'approved');
+
+    setCtoAutoValue('cto-emp-name', me.name);
+    setCtoAutoValue('cto-office', pickField('officeDept'));
+    setCtoAutoValue('cto-designation', pickField('designation'));
+
+    if (earnTx) {
+      setCtoAutoValue('cto-date-activity', formatDate(earnTx.date));
+      setCtoAutoValue('cto-purpose', earnTx.purpose || pickField('purpose'));
+      setCtoAutoValue('cto-place', earnTx.placeAssignment || pickField('placeAssignment'));
+      setCtoAutoValue('cto-hours', formatHours(earnTx.hours));
+    }
+
+    const datesToUse = [];
+    useTxs.forEach((t) => {
+      const d = formatDate(t.date);
+      if (d && !datesToUse.includes(d)) datesToUse.push(d);
+    });
+    if (datesToUse.length) setCtoAutoValue('cto-dates-use', datesToUse.join(', '));
+  }
+
+  const printCtoBtn = document.getElementById('print-cto-btn');
+  if (printCtoBtn) {
+    printCtoBtn.addEventListener('click', () => {
+      document.body.classList.add('printing-cto');
+      window.print();
+    });
+  }
+
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('printing-cto');
+  });
+
+  const ctoApproved = document.getElementById('cto-chk-approved');
+  const ctoDisapproved = document.getElementById('cto-chk-disapproved');
+  if (ctoApproved && ctoDisapproved) {
+    ctoApproved.addEventListener('change', () => {
+      if (ctoApproved.checked) ctoDisapproved.checked = false;
+    });
+    ctoDisapproved.addEventListener('change', () => {
+      if (ctoDisapproved.checked) ctoApproved.checked = false;
+    });
+  }
+
+  const downloadCtoBtn = document.getElementById('download-cto-docx-btn');
+  if (downloadCtoBtn) {
+    downloadCtoBtn.addEventListener('click', async () => {
+      const val = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : '';
+      };
+      try {
+        await CtoDocx.download(
+          {
+            name: val('cto-emp-name'),
+            officeDept: val('cto-office'),
+            designation: val('cto-designation'),
+            dateActivity: val('cto-date-activity'),
+            purpose: val('cto-purpose'),
+            placeAssignment: val('cto-place'),
+            hours: val('cto-hours'),
+            datesToUse: val('cto-dates-use'),
+            supervisorName: val('cto-supervisor-name'),
+            supervisorPosition: val('cto-supervisor-position'),
+            supervisorDate: val('cto-supervisor-date'),
+            approved: ctoApproved ? ctoApproved.checked : false,
+            disapproved: ctoDisapproved ? ctoDisapproved.checked : false,
+            authorizedOfficial: 'DUDLEY S. ROMERO',
+            authorizedPosition: 'CHRMO',
+            authorizedDate: val('cto-official-date'),
+          },
+          'REQUEST-FOR-COMPENSATION-TIME-OFF.docx'
+        );
+        showToast('Word file downloaded.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+
+  function prefillEmployeeDetails() {
+    const pick = (field) => {
+      const tx = transactions.find((t) => t.userId === me.id && t[field]);
+      return tx ? tx[field] : '';
+    };
+    const office = pick('officeDept');
+    const designation = pick('designation');
+    if (office) {
+      ['earn-office', 'use-office'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = office;
+      });
+    }
+    if (designation) {
+      ['earn-designation', 'use-designation'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = designation;
+      });
+    }
   }
 
   function renderHistory() {
@@ -127,7 +305,11 @@
         type: 'earn',
         hours: document.getElementById('earn-hours').value,
         date: earnDateEl.value,
-        reason: document.getElementById('earn-reason').value,
+        officeDept: document.getElementById('earn-office').value,
+        designation: document.getElementById('earn-designation').value,
+        purpose: document.getElementById('earn-purpose').value,
+        placeAssignment: document.getElementById('earn-place').value,
+        reason: 'Overtime',
       });
       earnForm.reset();
       earnDateEl.value = todayStr();
@@ -146,7 +328,9 @@
         type: 'use',
         hours: document.getElementById('use-hours').value,
         date: useDateEl.value,
-        reason: document.getElementById('use-reason').value,
+        officeDept: document.getElementById('use-office').value,
+        designation: document.getElementById('use-designation').value,
+        reason: 'Offset',
       });
       useForm.reset();
       useDateEl.value = todayStr();

@@ -3,121 +3,320 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offset — My Dashboard</title>
+  <title>Offset - My Dashboard</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">O</span>
-        <span>Offset</span>
+  <div class="admin-shell staff-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="auth-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+          </svg>
+        </span>
+        <div>
+          <div class="admin-brand-name">Palayan ICTO</div>
+          <div class="admin-brand-sub">Offset Portal</div>
+        </div>
       </div>
-      <nav class="nav">
-        <a href="#overview" class="active">Overview</a>
-        <a href="#requests">My requests</a>
-        <a href="#settings">Settings</a>
+
+      <div class="admin-sidebar-rule"></div>
+
+      <nav class="admin-nav">
+        <a href="#overview" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+          </svg>
+          Overview
+        </a>
       </nav>
-      <div class="sidebar-footer">
-        <div class="who">
-          <div class="avatar" id="user-avatar">?</div>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user">
+          <div class="admin-avatar" id="user-avatar">?</div>
           <div>
-            <div class="who-name" id="user-name">—</div>
-            <div class="who-role">Staff</div>
+            <div class="admin-user-name" id="user-name">—</div>
+            <div class="admin-user-role">Staff</div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm logout-btn" id="logout-btn" type="button">Sign out</button>
+        <button class="admin-signout" id="logout-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+            <path d="M9 8l4 4-4 4"/>
+            <path d="M13 12H3"/>
+          </svg>
+          Sign out
+        </button>
       </div>
     </aside>
 
-    <main class="main">
-      <header class="page-head" id="overview">
+    <main class="admin-main staff-main">
+      <header class="admin-head" id="overview">
         <div>
           <h1 id="greeting">Welcome back</h1>
-          <p class="subtitle" id="today"></p>
+          <p class="admin-subtitle" id="today"></p>
         </div>
-        <span class="page-badge">Staff portal</span>
+        <span class="admin-status-pill"><span class="admin-status-dot"></span> Staff portal</span>
       </header>
 
-      <section class="stats" id="stats"></section>
+      <section class="admin-stats staff-stats" id="stats"></section>
 
-      <section class="grid-2">
-        <div class="card">
-          <h2>Log overtime</h2>
-          <p class="card-sub">Record extra hours you worked. Your admin will review it.</p>
+      <section class="staff-forms-grid">
+        <div class="admin-card staff-form-card">
+          <div class="staff-form-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5"/>
+              <path d="M12 7.5V12l3 2"/>
+            </svg>
+            <h2>Log overtime</h2>
+          </div>
+          <p class="admin-card-sub">Record extra hours you worked. Your admin will review it.</p>
           <form id="earn-form" novalidate>
             <div class="field">
-              <label for="earn-hours">Hours</label>
+              <label for="earn-office">Office/Department</label>
+              <input id="earn-office" type="text" placeholder="e.g. City Human Resource Management Office" required>
+            </div>
+            <div class="field">
+              <label for="earn-designation">Designation</label>
+              <input id="earn-designation" type="text" placeholder="e.g. Administrative Officer" required>
+            </div>
+            <div class="field">
+              <label for="earn-date">Date of Activity Rendered</label>
+              <input id="earn-date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="earn-purpose">Purpose of Activity</label>
+              <input id="earn-purpose" type="text" placeholder="e.g. City Hall network maintenance" required>
+            </div>
+            <div class="field">
+              <label for="earn-place">Place of Assignment</label>
+              <input id="earn-place" type="text" placeholder="e.g. City Hall Complex" required>
+            </div>
+            <div class="field">
+              <label for="earn-hours">Total Hours Rendered</label>
               <select id="earn-hours" required>
                 <option value="4">4 hours</option>
                 <option value="8">8 hours</option>
               </select>
             </div>
-            <div class="field">
-              <label for="earn-date">Date worked</label>
-              <input id="earn-date" type="date" required>
-            </div>
-            <div class="field">
-              <label for="earn-reason">Reason</label>
-              <textarea id="earn-reason" rows="2" placeholder="What did you work on?" required></textarea>
-            </div>
-            <button class="btn btn-block" type="submit">Submit overtime</button>
+            <button class="staff-submit staff-submit-green" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5"/>
+                <path d="M12 8.5v7M8.5 12h7"/>
+              </svg>
+              Submit overtime
+            </button>
           </form>
         </div>
 
-        <div class="card">
-          <h2>Use offset</h2>
-          <p class="card-sub">Request absence covered by your approved offset balance.</p>
+        <div class="admin-card staff-form-card">
+          <div class="staff-form-head green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="5.5" width="16" height="14" rx="2"/>
+              <path d="M8 3.5v3M16 3.5v3M4 10h16"/>
+              <path d="M9.5 14.5l2 2 3.5-3.5"/>
+            </svg>
+            <h2>Use offset</h2>
+          </div>
+          <p class="admin-card-sub">Request absence covered by your approved offset balance.</p>
           <form id="use-form" novalidate>
             <div class="field">
-              <label for="use-hours">Hours</label>
+              <label for="use-office">Office/Department</label>
+              <input id="use-office" type="text" placeholder="e.g. City Human Resource Management Office" required>
+            </div>
+            <div class="field">
+              <label for="use-designation">Designation</label>
+              <input id="use-designation" type="text" placeholder="e.g. Administrative Officer" required>
+            </div>
+            <div class="field">
+              <label for="use-hours">Total Hours</label>
               <select id="use-hours" required>
                 <option value="4">4 hours</option>
                 <option value="8">8 hours</option>
               </select>
             </div>
             <div class="field">
-              <label for="use-date">Date of absence</label>
+              <label for="use-date">Date(s) to Use the Compensatory Time Off</label>
               <input id="use-date" type="date" required>
             </div>
-            <div class="field">
-              <label for="use-reason">Reason</label>
-              <textarea id="use-reason" rows="2" placeholder="e.g. Personal errand" required></textarea>
-            </div>
             <p class="form-hint" id="available-hint"></p>
-            <button class="btn btn-block btn-dark" type="submit">Request offset</button>
+            <button class="staff-submit staff-submit-dark" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="5.5" width="16" height="14" rx="2"/>
+                <path d="M8 3.5v3M16 3.5v3M4 10h16"/>
+                <path d="M9.5 14.5l2 2 3.5-3.5"/>
+              </svg>
+              Request offset
+            </button>
           </form>
         </div>
       </section>
 
-      <section class="card" id="requests">
-        <div class="section-head">
+      <section class="admin-card" id="requests">
+        <div class="admin-card-head">
           <div>
             <h2>My requests</h2>
-            <p class="card-sub">All overtime and offset requests you have submitted.</p>
+            <p class="admin-card-sub">All overtime and offset requests you have submitted.</p>
           </div>
+          <a class="staff-print-btn" id="view-cto-link" href="#cto-form" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V3h12v6"/>
+              <rect x="4" y="9" width="16" height="8" rx="2"/>
+              <path d="M6 14h12v7H6z"/>
+            </svg>
+            View CTO Form
+          </a>
         </div>
         <div class="table-wrap" id="history-wrap"></div>
       </section>
 
-      <section class="card" id="settings">
-        <div class="section-head">
+      <section class="admin-card staff-cto-section" id="cto-form" hidden>
+        <div class="admin-card-head">
           <div>
-            <h2>Settings</h2>
-            <p class="card-sub">Update your nickname, profile photo, and password.</p>
+            <h2>CTO Form</h2>
+            <p class="admin-card-sub">Auto-filled from your submitted requests. You can edit any field before printing.</p>
+          </div>
+          <div class="cto-section-actions">
+            <button class="staff-print-btn solid" id="print-cto-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V3h12v6"/>
+                <rect x="4" y="9" width="16" height="8" rx="2"/>
+                <path d="M6 14h12v7H6z"/>
+              </svg>
+              Print / Save as PDF
+            </button>
+            <button class="staff-print-btn" id="download-cto-docx-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11"/>
+                <path d="M8 11l4 4 4-4"/>
+                <path d="M5 19h14"/>
+              </svg>
+              Download Word file
+            </button>
           </div>
         </div>
 
-        <div class="settings-grid">
+        <div class="cto-sheet">
+          <img class="cto-letterhead" src="images/cto-letterhead.jpg" alt="Republic of the Philippines - Province of Nueva Ecija - City of Palayan - City Human Resource Management Office">
+          <div class="cto-content">
+            <h1 class="cto-title">REQUEST FOR COMPENSATION TIME OFF</h1>
+
+            <table class="cto-table">
+              <tr>
+                <td class="cto-label">Name of Employee:</td>
+                <td><input id="cto-emp-name" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Office/Department:</td>
+                <td><input id="cto-office" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Designation:</td>
+                <td><input id="cto-designation" type="text"></td>
+              </tr>
+            </table>
+
+            <h2 class="cto-section-title">Details of Request</h2>
+            <table class="cto-table">
+              <tr>
+                <td class="cto-label">Date of Activity Rendered:</td>
+                <td><input id="cto-date-activity" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Purpose of Activity:</td>
+                <td><input id="cto-purpose" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Place of Assignment:</td>
+                <td><input id="cto-place" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Total Hours Rendered:</td>
+                <td><input id="cto-hours" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Date(s) to Use the Compensatory Time Off:</td>
+                <td><input id="cto-dates-use" type="text"></td>
+              </tr>
+            </table>
+
+            <h2 class="cto-section-title">Certification of Immediate Supervisor:</h2>
+            <p class="cto-cert">I hereby certify that <u>above</u> employee rendered service beyond regular working hours as <u>stated</u>, and is entitled to compensatory time off:</p>
+            <table class="cto-table">
+              <tr>
+                <td class="cto-label">Signature over printed name:</td>
+                <td><input id="cto-supervisor-name" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Position:</td>
+                <td><input id="cto-supervisor-position" type="text"></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Date:</td>
+                <td><input id="cto-supervisor-date" type="text"></td>
+              </tr>
+            </table>
+
+            <h2 class="cto-section-title">Recommendation:</h2>
+            <div class="cto-recommend">
+              <label class="cto-check">
+                <input id="cto-chk-approved" type="checkbox">
+                <span>Approved</span>
+              </label>
+              <label class="cto-check">
+                <input id="cto-chk-disapproved" type="checkbox">
+                <span>Disapproved</span>
+              </label>
+            </div>
+
+            <table class="cto-table cto-official-table">
+              <tr>
+                <td class="cto-label">Authorized Official</td>
+                <td><input type="text" value="DUDLEY S. ROMERO" readonly></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Position:</td>
+                <td><input type="text" value="CHRMO" readonly></td>
+              </tr>
+              <tr>
+                <td class="cto-label">Date:</td>
+                <td><input id="cto-official-date" type="text"></td>
+              </tr>
+            </table>
+          </div>
+
+          <img class="cto-footer-image" src="images/cto-footer.jpg" alt="CHRMO contact details">
+        </div>
+      </section>
+
+      <section class="admin-card" id="settings">
+        <div class="admin-card-head">
+          <div>
+            <h2>Settings</h2>
+            <p class="admin-card-sub">Update your nickname, profile photo, and password.</p>
+          </div>
+        </div>
+
+        <div class="staff-card-rule"></div>
+
+        <div class="staff-settings-grid">
           <div class="settings-block">
             <h3>Profile</h3>
+
             <div class="profile-preview">
               <div class="avatar avatar-lg" id="settings-avatar">?</div>
               <div class="profile-photo-actions">
                 <div class="photo-buttons">
-                  <button type="button" class="btn btn-sm" id="upload-photo-btn">Upload image</button>
-                  <button type="button" class="btn btn-sm btn-ghost" id="camera-photo-btn">Take a picture</button>
-                  <button type="button" class="btn btn-sm btn-reject" id="remove-photo-btn" hidden>Remove</button>
+                  <button type="button" class="staff-photo-btn green" id="upload-photo-btn">Upload image</button>
+                  <button type="button" class="staff-photo-btn" id="camera-photo-btn">Take a picture</button>
+                  <button type="button" class="staff-photo-btn danger" id="remove-photo-btn" hidden>Remove</button>
                 </div>
                 <p class="form-hint">Square photos look best.</p>
                 <input type="file" id="photo-input" accept="image/*" hidden>
@@ -133,7 +332,7 @@
                 <label for="settings-username">Username</label>
                 <input id="settings-username" type="text" disabled>
               </div>
-              <button class="btn" type="submit">Save nickname</button>
+              <button class="staff-submit staff-submit-green staff-submit-inline" type="submit">Save nickname</button>
             </form>
           </div>
 
@@ -142,17 +341,26 @@
             <form id="password-form" novalidate>
               <div class="field">
                 <label for="current-password">Current password</label>
-                <input id="current-password" type="password" required autocomplete="current-password">
+                <div class="password-wrap">
+                  <input id="current-password" type="password" placeholder="Enter current password" required autocomplete="current-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
               </div>
               <div class="field">
                 <label for="new-password">New password</label>
-                <input id="new-password" type="password" minlength="6" required autocomplete="new-password">
+                <div class="password-wrap">
+                  <input id="new-password" type="password" placeholder="Enter new password" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
               </div>
               <div class="field">
                 <label for="confirm-password">Confirm new password</label>
-                <input id="confirm-password" type="password" minlength="6" required autocomplete="new-password">
+                <div class="password-wrap">
+                  <input id="confirm-password" type="password" placeholder="Confirm new password" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
               </div>
-              <button class="btn btn-dark" type="submit">Update password</button>
+              <button class="staff-submit staff-submit-dark staff-submit-inline" type="submit">Update password</button>
             </form>
           </div>
         </div>
@@ -177,6 +385,7 @@
   <div class="toast" id="toast"></div>
   <script src="js/store.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/cto-docx.js"></script>
   <script src="js/user.js"></script>
 </body>
 </html>

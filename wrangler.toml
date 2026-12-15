@@ -7,6 +7,7 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
-[[kv_namespaces]]
-binding = "OFFSET_KV"
-id = "a49e24b135fe46648f5badcf7b8ea23a"
+[[d1_databases]]
+binding = "DB"
+database_name = "offset-db"
+database_id = "a0d972f9-3fef-485e-8d0b-9a884f2838e6"

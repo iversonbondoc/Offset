@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offset - Request for Compensatory Time Off</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="cto-body">
+  <div class="cto-toolbar">
+    <a class="cto-btn ghost" href="user.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6"/>
+      </svg>
+      Back
+    </a>
+    <button class="cto-btn" id="print-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9V3h12v6"/>
+        <rect x="4" y="9" width="16" height="8" rx="2"/>
+        <path d="M6 14h12v7H6z"/>
+      </svg>
+      Print / Save as PDF
+    </button>
+    <button class="cto-btn ghost" id="download-cto-docx-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v11"/>
+        <path d="M8 11l4 4 4-4"/>
+        <path d="M5 19h14"/>
+      </svg>
+      Download Word file
+    </button>
+    <span class="cto-tip">Fill in the fields, then click Print. Use Legal (8.5 × 13 in) paper.</span>
+  </div>
+
+  <div class="cto-sheet">
+    <img class="cto-letterhead" src="images/cto-letterhead.jpg" alt="Republic of the Philippines - Province of Nueva Ecija - City of Palayan - City Human Resource Management Office">
+    <div class="cto-content">
+      <h1 class="cto-title">REQUEST FOR COMPENSATION TIME OFF</h1>
+
+      <table class="cto-table">
+        <tr>
+          <td class="cto-label">Name of Employee:</td>
+          <td><input id="emp-name" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Office/Department:</td>
+          <td><input id="cto-office" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Designation:</td>
+          <td><input id="cto-designation" type="text"></td>
+        </tr>
+      </table>
+
+      <h2 class="cto-section-title">Details of Request</h2>
+      <table class="cto-table">
+        <tr>
+          <td class="cto-label">Date of Activity Rendered:</td>
+          <td><input id="cto-date-activity" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Purpose of Activity:</td>
+          <td><input id="cto-purpose" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Place of Assignment:</td>
+          <td><input id="cto-place" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Total Hours Rendered:</td>
+          <td><input id="cto-hours" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Date(s) to Use the Compensatory Time Off:</td>
+          <td><input id="cto-dates-use" type="text"></td>
+        </tr>
+      </table>
+
+      <h2 class="cto-section-title">Certification of Immediate Supervisor:</h2>
+      <p class="cto-cert">I hereby certify that <u>above</u> employee rendered service beyond regular working hours as <u>stated</u>, and is entitled to compensatory time off:</p>
+      <table class="cto-table">
+        <tr>
+          <td class="cto-label">Signature over printed name:</td>
+          <td><input id="cto-supervisor-name" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Position:</td>
+          <td><input id="cto-supervisor-position" type="text"></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Date:</td>
+          <td><input id="cto-supervisor-date" type="text"></td>
+        </tr>
+      </table>
+
+      <h2 class="cto-section-title">Recommendation:</h2>
+      <div class="cto-recommend">
+        <label class="cto-check">
+          <input id="chk-approved" type="checkbox">
+          <span>Approved</span>
+        </label>
+        <label class="cto-check">
+          <input id="chk-disapproved" type="checkbox">
+          <span>Disapproved</span>
+        </label>
+      </div>
+
+      <table class="cto-table cto-official-table">
+        <tr>
+          <td class="cto-label">Authorized Official</td>
+          <td><input type="text" value="DUDLEY S. ROMERO" readonly></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Position:</td>
+          <td><input type="text" value="CHRMO" readonly></td>
+        </tr>
+        <tr>
+          <td class="cto-label">Date:</td>
+          <td><input id="cto-official-date" type="text"></td>
+        </tr>
+      </table>
+    </div>
+
+    <img class="cto-footer-image" src="images/cto-footer.jpg" alt="CHRMO contact details">
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/cto-docx.js"></script>
+  <script src="js/cto-form.js"></script>
+</body>
+</html>

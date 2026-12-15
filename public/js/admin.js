@@ -1,8 +1,26 @@
 (async function () {
   'use strict';
 
-  const admin = await requireRole('admin');
+  let admin = await requireRole('admin');
   if (!admin) return;
+
+  const ICONS = {
+    staff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5"/><circle cx="17" cy="9" r="2.3"/><path d="M16 13.5c2.8.2 5 2.2 5 5.5"/></svg>',
+    pending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><circle cx="12" cy="12.5" r="3.3"/><path d="M12 10.7v1.9l1.3.8"/></svg>',
+    overtime: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    used: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M8 3.5v3M16 3.5v3M4 10h16"/><path d="M9.5 14.5l2 2 3.5-3.5"/></svg>',
+  };
+
+  function adminStatCard(label, value, tone, hint, icon) {
+    return '<div class="admin-stat">' +
+      '<div class="admin-stat-top">' +
+        '<span class="admin-stat-label">' + escapeHtml(label) + '</span>' +
+        '<span class="admin-stat-icon">' + icon + '</span>' +
+      '</div>' +
+      '<div class="admin-stat-value ' + escapeHtml(tone || '') + '">' + escapeHtml(value) + '</div>' +
+      '<div class="admin-stat-hint">' + escapeHtml(hint) + '</div>' +
+    '</div>';
+  }
 
   const statsEl = document.getElementById('admin-stats');
   const pendingWrap = document.getElementById('pending-wrap');
@@ -11,16 +29,54 @@
   const statusFilter = document.getElementById('status-filter');
   const addStaffForm = document.getElementById('add-staff-form');
 
+  const avatarEl = document.getElementById('admin-avatar');
+  const nameEl = document.getElementById('admin-name');
+  const settingsAvatarEl = document.getElementById('settings-avatar');
+  const uploadPhotoBtn = document.getElementById('upload-photo-btn');
+  const cameraPhotoBtn = document.getElementById('camera-photo-btn');
+  const removePhotoBtn = document.getElementById('remove-photo-btn');
+  const photoInput = document.getElementById('photo-input');
+  const nicknameForm = document.getElementById('nickname-form');
+  const nicknameInput = document.getElementById('nickname-input');
+  const usernameInput = document.getElementById('settings-username');
+  const passwordForm = document.getElementById('password-form');
+  const cameraModal = document.getElementById('camera-modal');
+  const cameraVideo = document.getElementById('camera-video');
+  const cameraHint = document.getElementById('camera-hint');
+  const cameraCancelBtn = document.getElementById('camera-cancel');
+  const cameraCaptureBtn = document.getElementById('camera-capture');
+
   let users = [];
   let transactions = [];
+  let cameraStream = null;
 
-  document.getElementById('admin-avatar').textContent = initials(admin.name);
-  document.getElementById('admin-name').textContent = admin.name;
+  function displayName(user) {
+    return (user.nickname || '').trim() || user.name;
+  }
+
+  function setAvatarElement(el, user) {
+    if (user.avatar) {
+      el.innerHTML = '<img src="' + escapeHtml(user.avatar) + '" alt="Profile photo">';
+    } else {
+      el.textContent = initials(displayName(user));
+    }
+  }
+
+  function updateIdentity(resetNicknameInput) {
+    setAvatarElement(avatarEl, admin);
+    setAvatarElement(settingsAvatarEl, admin);
+    nameEl.textContent = displayName(admin);
+    usernameInput.value = admin.username;
+    if (resetNicknameInput) nicknameInput.value = admin.nickname || '';
+    removePhotoBtn.hidden = !admin.avatar;
+  }
+
+  updateIdentity(true);
   document.getElementById('logout-btn').addEventListener('click', logout);
 
-  document.querySelectorAll('.nav a').forEach((link) => {
+  document.querySelectorAll('.admin-nav a').forEach((link) => {
     link.addEventListener('click', () => {
-      document.querySelectorAll('.nav a').forEach((l) => l.classList.remove('active'));
+      document.querySelectorAll('.admin-nav a').forEach((l) => l.classList.remove('active'));
       link.classList.add('active');
     });
   });
@@ -72,15 +128,16 @@
     });
 
     statsEl.innerHTML = [
-      statCardHtml('Staff accounts', String(staff.length), '', 'Registered staff users'),
-      statCardHtml(
+      adminStatCard('Staff accounts', String(staff.length), '', 'Registered ICTO staff', ICONS.staff),
+      adminStatCard(
         'Pending approvals',
         String(pending.length),
-        pending.length ? 'warn' : '',
-        pending.length ? 'Requests waiting for review' : 'All caught up'
+        pending.length ? 'amber' : '',
+        pending.length ? 'Requests waiting for review' : 'All caught up',
+        ICONS.pending
       ),
-      statCardHtml('Approved overtime', formatHours(totalEarned), 'primary', 'Across all staff'),
-      statCardHtml('Approved offset used', formatHours(totalUsed), '', 'Across all staff'),
+      adminStatCard('Approved overtime', formatHours(totalEarned), 'green', 'Across all ICTO staff', ICONS.overtime),
+      adminStatCard('Approved offset used', formatHours(totalUsed), '', 'Across all ICTO staff', ICONS.used),
     ].join('');
 
     renderPending(pending);
@@ -129,14 +186,14 @@
         '<td>' + escapeHtml(formatHours(bal.earned)) + '</td>' +
         '<td>' + escapeHtml(formatHours(bal.used)) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(bal.available)) + '</strong></td>' +
-        '<td>' + escapeHtml(formatHours(pendingTotal)) + '</td>' +
+        '<td><span class="pending-hours' + (pendingTotal > 0 ? ' amber' : '') + '">' + escapeHtml(formatHours(pendingTotal)) + '</span></td>' +
         '<td><button class="btn btn-sm btn-reject" data-delete="' + escapeHtml(u.id) + '" type="button">Remove</button></td>' +
       '</tr>';
     }).join('');
 
     staffWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Earned</th><th>Used</th><th>Available</th><th>Pending</th><th></th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Earned</th><th>Used</th><th>Available</th><th>Pending</th><th>Action</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
@@ -224,6 +281,150 @@
       if (handleAuthError(err)) return;
       showToast(err.message, 'error');
     }
+  });
+
+  /* Settings */
+  nicknameForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      admin = await Api.updateProfile({ nickname: nicknameInput.value });
+      updateIdentity(true);
+      await refresh();
+      showToast('Nickname saved.', 'success');
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      showToast(err.message, 'error');
+    }
+  });
+
+  passwordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const currentPassword = document.getElementById('current-password').value;
+    const newPassword = document.getElementById('new-password').value;
+    const confirmPassword = document.getElementById('confirm-password').value;
+    if (newPassword !== confirmPassword) {
+      showToast('New passwords do not match.', 'error');
+      return;
+    }
+    try {
+      await Api.updatePassword(currentPassword, newPassword);
+      passwordForm.reset();
+      showToast('Password updated.', 'success');
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      showToast(err.message, 'error');
+    }
+  });
+
+  function drawSquare(source, width, height) {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const side = Math.min(width, height);
+    const sx = (width - side) / 2;
+    const sy = (height - side) / 2;
+    ctx.drawImage(source, sx, sy, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }
+
+  function fileToAvatar(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type || !file.type.startsWith('image/')) {
+        reject(new Error('Please choose an image file.'));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const dataUrl = drawSquare(img, img.naturalWidth, img.naturalHeight);
+          URL.revokeObjectURL(url);
+          resolve(dataUrl);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(new Error('Could not process that image.'));
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Could not read that image.'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function saveAvatar(dataUrl) {
+    try {
+      admin = await Api.updateAvatar(dataUrl);
+      updateIdentity(false);
+      await refresh();
+      showToast(dataUrl ? 'Profile photo updated.' : 'Profile photo removed.', 'success');
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      showToast(err.message, 'error');
+    }
+  }
+
+  uploadPhotoBtn.addEventListener('click', () => photoInput.click());
+
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    try {
+      const dataUrl = await fileToAvatar(file);
+      await saveAvatar(dataUrl);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      photoInput.value = '';
+    }
+  });
+
+  removePhotoBtn.addEventListener('click', () => saveAvatar(null));
+
+  function closeCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+    cameraModal.hidden = true;
+  }
+
+  async function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Camera is not available here. Use Upload image instead.', 'error');
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      cameraVideo.srcObject = cameraStream;
+      cameraModal.hidden = false;
+      cameraHint.textContent = 'Center yourself in the frame, then click Capture.';
+      try {
+        await cameraVideo.play();
+      } catch (err) {
+        // autoplay attribute handles playback in most browsers
+      }
+    } catch (err) {
+      closeCamera();
+      showToast('Camera access was blocked or unavailable. Try Upload image instead.', 'error');
+    }
+  }
+
+  cameraPhotoBtn.addEventListener('click', openCamera);
+  cameraCancelBtn.addEventListener('click', closeCamera);
+
+  cameraCaptureBtn.addEventListener('click', async () => {
+    if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) {
+      showToast('Camera is still starting. Try again in a second.', 'error');
+      return;
+    }
+    const dataUrl = drawSquare(cameraVideo, cameraVideo.videoWidth, cameraVideo.videoHeight);
+    closeCamera();
+    await saveAvatar(dataUrl);
   });
 
   try {

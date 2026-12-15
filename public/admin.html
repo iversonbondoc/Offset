@@ -3,75 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offset — Admin Dashboard</title>
+  <title>Offset - Admin Dashboard</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">O</span>
-        <span>Offset</span>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="auth-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+          </svg>
+        </span>
+        <div>
+          <div class="admin-brand-name">Palayan ICTO</div>
+          <div class="admin-brand-sub">Offset Portal</div>
+        </div>
       </div>
-      <nav class="nav">
-        <a href="#approvals" class="active">Approvals</a>
+
+      <div class="admin-sidebar-rule"></div>
+
+      <nav class="admin-nav">
+        <a href="#approvals" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2.5"/>
+            <path d="M8.5 12l2.4 2.4 4.6-4.8"/>
+          </svg>
+          Approvals
+        </a>
+        <a href="#settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2.5M12 18.5V21M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M3 12h2.5M18.5 12H21M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+          </svg>
+          Settings
+        </a>
       </nav>
-      <div class="sidebar-footer">
-        <div class="who">
-          <div class="avatar" id="admin-avatar">?</div>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user">
+          <div class="admin-avatar" id="admin-avatar">A</div>
           <div>
-            <div class="who-name" id="admin-name">—</div>
-            <div class="who-role">Administrator</div>
+            <div class="admin-user-name" id="admin-name">Admin</div>
+            <div class="admin-user-role">Administrator</div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm logout-btn" id="logout-btn" type="button">Sign out</button>
+        <button class="admin-signout" id="logout-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+            <path d="M9 8l4 4-4 4"/>
+            <path d="M13 12H3"/>
+          </svg>
+          Sign out
+        </button>
       </div>
     </aside>
 
-    <main class="main">
-      <header class="page-head">
+    <main class="admin-main staff-main">
+      <header class="admin-head">
         <div>
           <h1>Admin dashboard</h1>
-          <p class="subtitle">Review requests and manage staff offset balances.</p>
+          <p class="admin-subtitle">Review overtime &amp; offset requests and manage Palayan ICTO staff balances.</p>
         </div>
-        <span class="page-badge">Administrator</span>
+        <span class="admin-status-pill"><span class="admin-status-dot"></span> Administrator</span>
       </header>
 
-      <section class="stats" id="admin-stats"></section>
+      <section class="admin-stats" id="admin-stats"></section>
 
-      <section class="card" id="approvals">
-        <div class="section-head">
+      <section class="admin-card" id="approvals">
+        <div class="admin-card-head">
           <div>
             <h2>Pending approvals</h2>
-            <p class="card-sub">Approve or reject submitted overtime and offset requests.</p>
+            <p class="admin-card-sub">Approve or reject submitted overtime and offset requests.</p>
           </div>
         </div>
         <div class="table-wrap" id="pending-wrap"></div>
       </section>
 
-      <section class="card" id="staff">
-        <div class="section-head">
+      <section class="admin-card" id="staff">
+        <div class="admin-card-head">
           <div>
             <h2>Staff</h2>
-            <p class="card-sub">Accounts, offset balances, and remaining hours.</p>
+            <p class="admin-card-sub">Accounts, offset balances, and remaining hours.</p>
           </div>
         </div>
-        <form id="add-staff-form" class="inline-form" novalidate>
-          <input id="staff-name" type="text" placeholder="Full name" required>
-          <input id="staff-username" type="text" placeholder="Username (letters only)" pattern="[A-Za-z]{3,20}" title="3-20 letters only" required>
-          <input id="staff-password" type="password" placeholder="Temp password (min 6)" minlength="6" required>
-          <button class="btn btn-sm" type="submit">Add staff</button>
+        <form id="add-staff-form" class="admin-add-form" novalidate>
+          <div class="admin-add-field">
+            <label for="staff-name">Full name</label>
+            <input id="staff-name" type="text" placeholder="e.g. Maria Santos" required>
+          </div>
+          <div class="admin-add-field">
+            <label for="staff-username">Username</label>
+            <input id="staff-username" type="text" placeholder="Letters only" pattern="[A-Za-z]{3,20}" title="3-20 letters only" required>
+          </div>
+          <div class="admin-add-field">
+            <label for="staff-password">Temp password</label>
+            <input id="staff-password" type="password" placeholder="Min 6 characters" minlength="6" required>
+          </div>
+          <button class="admin-add-btn" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="8" r="3"/>
+              <path d="M3 19c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5"/>
+              <path d="M19 8v6M16 11h6"/>
+            </svg>
+            Add staff
+          </button>
         </form>
         <div class="table-wrap" id="staff-wrap"></div>
       </section>
 
-      <section class="card" id="transactions">
-        <div class="section-head">
+      <section class="admin-card" id="transactions">
+        <div class="admin-card-head">
           <div>
             <h2>All transactions</h2>
-            <p class="card-sub">Every overtime and offset entry across all staff.</p>
+            <p class="admin-card-sub">Every overtime and offset entry across all staff.</p>
           </div>
-          <select id="status-filter" class="filter-select">
+          <select id="status-filter" class="admin-filter">
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
@@ -80,7 +130,91 @@
         </div>
         <div class="table-wrap" id="transactions-wrap"></div>
       </section>
+
+      <section class="admin-card" id="settings">
+        <div class="admin-card-head">
+          <div>
+            <h2>Settings</h2>
+            <p class="admin-card-sub">Update your nickname, profile photo, and password.</p>
+          </div>
+        </div>
+
+        <div class="staff-card-rule"></div>
+
+        <div class="staff-settings-grid">
+          <div class="settings-block">
+            <h3>Profile</h3>
+
+            <div class="profile-preview">
+              <div class="avatar avatar-lg" id="settings-avatar">?</div>
+              <div class="profile-photo-actions">
+                <div class="photo-buttons">
+                  <button type="button" class="staff-photo-btn green" id="upload-photo-btn">Upload image</button>
+                  <button type="button" class="staff-photo-btn" id="camera-photo-btn">Take a picture</button>
+                  <button type="button" class="staff-photo-btn danger" id="remove-photo-btn" hidden>Remove</button>
+                </div>
+                <p class="form-hint">Square photos look best.</p>
+                <input type="file" id="photo-input" accept="image/*" hidden>
+              </div>
+            </div>
+
+            <form id="nickname-form" novalidate>
+              <div class="field">
+                <label for="nickname-input">Nickname</label>
+                <input id="nickname-input" type="text" maxlength="30" placeholder="How should we call you?">
+              </div>
+              <div class="field">
+                <label for="settings-username">Username</label>
+                <input id="settings-username" type="text" disabled>
+              </div>
+              <button class="staff-submit staff-submit-green staff-submit-inline" type="submit">Save nickname</button>
+            </form>
+          </div>
+
+          <div class="settings-block">
+            <h3>Change password</h3>
+            <form id="password-form" novalidate>
+              <div class="field">
+                <label for="current-password">Current password</label>
+                <div class="password-wrap">
+                  <input id="current-password" type="password" placeholder="Enter current password" required autocomplete="current-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="new-password">New password</label>
+                <div class="password-wrap">
+                  <input id="new-password" type="password" placeholder="Enter new password" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="confirm-password">Confirm new password</label>
+                <div class="password-wrap">
+                  <input id="confirm-password" type="password" placeholder="Confirm new password" minlength="6" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password"></button>
+                </div>
+              </div>
+              <button class="staff-submit staff-submit-dark staff-submit-inline" type="submit">Update password</button>
+            </form>
+          </div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <div class="modal" id="camera-modal" hidden>
+    <div class="modal-card">
+      <h2>Take a picture</h2>
+      <div class="camera-frame">
+        <video id="camera-video" autoplay playsinline muted></video>
+      </div>
+      <p class="form-hint" id="camera-hint">Allow camera access to take a photo.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="camera-cancel">Cancel</button>
+        <button type="button" class="btn btn-sm" id="camera-capture">Capture</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
