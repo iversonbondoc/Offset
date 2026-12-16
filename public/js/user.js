@@ -164,7 +164,7 @@
       donutStatHtml('Total used', bal.used, bal.earned, 'used', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.used),
       pendingStatHtml(bal, pendingCount),
     ].join('');
-    availableHint.innerHTML = 'Available to use: <strong>' + escapeHtml(formatHours(bal.available)) + '</strong> (requests are deducted once approved)';
+    availableHint.innerHTML = 'Available to use: <strong>' + escapeHtml(formatHours(bal.available)) + '</strong> (requests are deducted once approved). Max 2 offset uses per week, every other day, and first 5 staff per date.';
     renderHistory();
     prefillEmployeeDetails();
     fillCtoForm();

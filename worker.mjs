@@ -442,6 +442,21 @@ async function handleApi(request, env, url) {
       const rounded = Math.round(hours * 100) / 100;
       if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
       if (type === 'use') {
+        const rules = await env.DB.prepare(
+          'SELECT ' +
+            "(SELECT COUNT(*) FROM transactions WHERE type = 'use' AND date = ? AND status IN ('approved', 'pending')) AS slots, " +
+            "(SELECT COUNT(*) FROM transactions WHERE user_id = ? AND type = 'use' AND status IN ('approved', 'pending') AND strftime('%Y-%W', date) = strftime('%Y-%W', ?)) AS week_count, " +
+            "(SELECT COUNT(*) FROM transactions WHERE user_id = ? AND type = 'use' AND status IN ('approved', 'pending') AND ABS(julianday(date) - julianday(?)) < 2) AS near_count"
+        ).bind(date, authUser.id, date, authUser.id, date).first();
+        if (rules && Number(rules.slots) >= 5) {
+          throw new HttpError(400, 'Only the first 5 staff can use offset on this date (first come, first serve).');
+        }
+        if (rules && Number(rules.week_count) >= 2) {
+          throw new HttpError(400, 'You can only use offset 2 times per week.');
+        }
+        if (rules && Number(rules.near_count) >= 1) {
+          throw new HttpError(400, 'You can only use offset every other day (no consecutive or same-day requests).');
+        }
         const bal = await getBalance(env, authUser.id);
         if (rounded > bal.available) {
           throw new HttpError(400, 'You only have ' + formatHours(bal.available) + ' available');
@@ -484,14 +499,30 @@ async function handleApi(request, env, url) {
       const status = body.status;
       if (status !== 'approved' && status !== 'rejected') throw new HttpError(400, 'Invalid review status');
 
-      const txRow = await env.DB.prepare('SELECT * FROM transactions WHERE id = ?').bind(txId).first();
+      const txRow = await env.DB.prepare(
+        "SELECT t.*, " +
+          "(SELECT COALESCE(SUM(CASE WHEN x.type = 'earn' THEN x.hours ELSE -x.hours END), 0) FROM transactions x WHERE x.user_id = t.user_id AND x.status = 'approved') AS available, " +
+          "(SELECT COUNT(*) FROM transactions s WHERE s.type = 'use' AND s.date = t.date AND s.status = 'approved' AND s.id <> t.id) AS day_approved, " +
+          "(SELECT COUNT(*) FROM transactions w WHERE w.user_id = t.user_id AND w.type = 'use' AND w.status = 'approved' AND w.id <> t.id AND strftime('%Y-%W', w.date) = strftime('%Y-%W', t.date)) AS week_approved, " +
+          "(SELECT COUNT(*) FROM transactions n WHERE n.user_id = t.user_id AND n.type = 'use' AND n.status = 'approved' AND n.id <> t.id AND ABS(julianday(n.date) - julianday(t.date)) < 2) AS near_approved " +
+          "FROM transactions t WHERE t.id = ?"
+      ).bind(txId).first();
       if (!txRow) throw new HttpError(404, 'Request not found');
       if (txRow.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
 
       if (status === 'approved' && txRow.type === 'use') {
-        const bal = await getBalance(env, txRow.user_id);
-        if (txRow.hours > bal.available) {
-          throw new HttpError(400, 'Cannot approve: staff only has ' + formatHours(bal.available) + ' available');
+        if (Number(txRow.day_approved) >= 5) {
+          throw new HttpError(400, 'Cannot approve: 5 staff are already approved for this date (first come, first serve).');
+        }
+        if (Number(txRow.week_approved) >= 2) {
+          throw new HttpError(400, 'Cannot approve: staff already has 2 approved offset uses this week.');
+        }
+        if (Number(txRow.near_approved) >= 1) {
+          throw new HttpError(400, 'Cannot approve: staff already has an approved offset on a consecutive or same day.');
+        }
+        const available = Number(txRow.available || 0);
+        if (txRow.hours > available) {
+          throw new HttpError(400, 'Cannot approve: staff only has ' + formatHours(available) + ' available');
         }
       }
 

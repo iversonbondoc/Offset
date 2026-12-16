@@ -222,6 +222,18 @@ function formatHours(hours) {
   return n + (Math.abs(n) === 1 ? ' hr' : ' hrs');
 }
 
+function weekKey(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  if (Number.isNaN(d.getTime())) return dateStr;
+  const day = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day);
+  return d.toISOString().slice(0, 10);
+}
+
+function daysApart(a, b) {
+  return Math.abs(Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000;
+}
+
 function sendJson(res, status, payload) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(payload));
@@ -418,6 +430,17 @@ async function handleApi(req, res, url) {
       const rounded = Math.round(hours * 100) / 100;
       if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
       if (type === 'use') {
+        const activeUses = db.transactions.filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending'));
+        if (activeUses.filter((t) => t.date === date).length >= 5) {
+          throw new HttpError(400, 'Only the first 5 staff can use offset on this date (first come, first serve).');
+        }
+        const myUses = activeUses.filter((t) => t.userId === authUser.id);
+        if (myUses.filter((t) => weekKey(t.date) === weekKey(date)).length >= 2) {
+          throw new HttpError(400, 'You can only use offset 2 times per week.');
+        }
+        if (myUses.some((t) => daysApart(t.date, date) < 2)) {
+          throw new HttpError(400, 'You can only use offset every other day (no consecutive or same-day requests).');
+        }
         const bal = balanceFor(authUser.id);
         if (rounded > bal.available) {
           throw new HttpError(400, 'You only have ' + formatHours(bal.available) + ' available');
@@ -460,6 +483,17 @@ async function handleApi(req, res, url) {
       if (tx.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
 
       if (status === 'approved' && tx.type === 'use') {
+        const approvedUses = db.transactions.filter((t) => t.type === 'use' && t.status === 'approved' && t.id !== tx.id);
+        if (approvedUses.filter((t) => t.date === tx.date).length >= 5) {
+          throw new HttpError(400, 'Cannot approve: 5 staff are already approved for this date (first come, first serve).');
+        }
+        const userApproved = approvedUses.filter((t) => t.userId === tx.userId);
+        if (userApproved.filter((t) => weekKey(t.date) === weekKey(tx.date)).length >= 2) {
+          throw new HttpError(400, 'Cannot approve: staff already has 2 approved offset uses this week.');
+        }
+        if (userApproved.some((t) => daysApart(t.date, tx.date) < 2)) {
+          throw new HttpError(400, 'Cannot approve: staff already has an approved offset on a consecutive or same day.');
+        }
         const bal = balanceFor(tx.userId);
         if (tx.hours > bal.available) {
           throw new HttpError(400, 'Cannot approve: staff only has ' + formatHours(bal.available) + ' available');
