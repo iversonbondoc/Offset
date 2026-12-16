@@ -90,12 +90,27 @@
     return found ? displayNameOf(found) : 'Unknown';
   }
 
-  function transactionReason(t) {
-    if (t.type === 'use' && t.earnId) {
-      const earn = transactions.find((x) => x.id === t.earnId);
-      if (earn) return 'OT ' + formatDate(earn.date);
+  function overtimeDateLabel(t) {
+    if (t.type === 'use') {
+      const ids = [];
+      if (t.earnId) ids.push(t.earnId);
+      if (Array.isArray(t.earnIds)) {
+        t.earnIds.forEach((id) => {
+          if (id && !ids.includes(id)) ids.push(id);
+        });
+      }
+      const dates = [];
+      ids.forEach((id) => {
+        const earn = transactions.find((x) => x.id === id);
+        if (earn) {
+          const d = formatDate(earn.date);
+          if (!dates.includes(d)) dates.push(d);
+        }
+      });
+      if (dates.length) return dates.join(', ');
+      return '-';
     }
-    return t.reason;
+    return formatDate(t.date);
   }
 
   function userCell(id) {
@@ -165,7 +180,7 @@
         '<td>' + typeBadge(t.type) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
-        '<td>' + escapeHtml(transactionReason(t)) + '</td>' +
+        '<td>' + escapeHtml(overtimeDateLabel(t)) + '</td>' +
         '<td><div class="actions">' +
           '<button class="btn btn-sm btn-approve" data-action="approve" data-id="' + escapeHtml(t.id) + '" type="button">Approve</button>' +
           '<button class="btn btn-sm btn-reject" data-action="reject" data-id="' + escapeHtml(t.id) + '" type="button">Reject</button>' +
@@ -175,7 +190,7 @@
 
     pendingWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Reason</th><th>Action</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Overtime Date</th><th>Action</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
@@ -223,7 +238,7 @@
         '<td>' + typeBadge(t.type) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
-        '<td>' + escapeHtml(transactionReason(t)) + '</td>' +
+        '<td>' + escapeHtml(overtimeDateLabel(t)) + '</td>' +
         '<td>' + statusBadge(t.status) + '</td>' +
         '<td>' + escapeHtml(t.reviewedBy ? userName(t.reviewedBy) : '-') + '</td>' +
       '</tr>'
@@ -231,7 +246,7 @@
 
     transactionsWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Reason</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Overtime Date</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
