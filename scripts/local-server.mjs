@@ -336,6 +336,18 @@ async function handleApi(req, res, url) {
       return;
     }
 
+    if (method === 'DELETE' && path === '/api/cto') {
+      const now = new Date().toISOString();
+      db.transactions.forEach((t) => {
+        if (t.userId === authUser.id && t.type === 'use' && t.status === 'approved' && !t.ctoClearedAt) {
+          t.ctoClearedAt = now;
+        }
+      });
+      await saveDb();
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
     if (method === 'PATCH' && path === '/api/me') {
       const body = await readJsonBody(req);
       const nickname = String(body.nickname || '').trim();
@@ -471,12 +483,11 @@ async function handleApi(req, res, url) {
         }
         earnId = earnIds[0];
 
-        const cutoff = Date.now() - 5 * 60 * 1000;
         const activeCto = db.transactions.find(
-          (t) => t.userId === authUser.id && t.type === 'use' && t.status === 'approved' && t.reviewedAt && new Date(t.reviewedAt).getTime() > cutoff
+          (t) => t.userId === authUser.id && t.type === 'use' && t.status === 'approved' && !t.ctoClearedAt
         );
         if (activeCto) {
-          throw new HttpError(400, 'You still have an active CTO form. Please wait for it to expire (5 minutes after approval) before using offset again.');
+          throw new HttpError(400, 'You still have an active CTO form. Please delete it before using offset again.');
         }
         const activeUses = db.transactions.filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending'));
         if (activeUses.filter((t) => t.date === date).length >= 5) {

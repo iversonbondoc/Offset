@@ -22,11 +22,33 @@
     if (el && value) el.value = value;
   }
 
-  let expireGuard = () => false;
+  let hasActiveCto = false;
 
   document.getElementById('print-btn').addEventListener('click', () => {
-    if (!expireGuard()) window.print();
+    if (!hasActiveCto) {
+      location.replace('user.html');
+      return;
+    }
+    window.print();
   });
+
+  const deleteBtn = document.getElementById('delete-cto-btn');
+  if (deleteBtn) {
+    deleteBtn.addEventListener('click', async () => {
+      if (!confirm('Delete this CTO form?')) return;
+      try {
+        await Api.deleteCto();
+        location.replace('user.html');
+      } catch (err) {
+        if (err && err.status === 401) {
+          Api.setToken(null);
+          location.replace('index.html');
+          return;
+        }
+        showToast(err.message, 'error');
+      }
+    });
+  }
 
   try {
     const transactions = await Api.getTransactions();
@@ -34,52 +56,23 @@
       .filter((t) => t.userId === user.id)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-    const CTO_WINDOW_MS = 5 * 60 * 1000;
-    let latestApproved = 0;
-    mine.forEach((t) => {
-      if (t.type === 'use' && t.status === 'approved') {
-        const ts = new Date(t.reviewedAt || t.createdAt).getTime();
-        if (ts > latestApproved) latestApproved = ts;
-      }
-    });
-    const deadline = latestApproved ? latestApproved + CTO_WINDOW_MS : 0;
-    if (!deadline || Date.now() > deadline) {
+    const latestApprovedUse =
+      mine
+        .filter((t) => t.type === 'use' && t.status === 'approved')
+        .sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0] || null;
+
+    if (!latestApprovedUse || latestApprovedUse.ctoClearedAt) {
       location.replace('user.html');
       return;
     }
-
-    expireGuard = () => {
-      if (Date.now() > deadline) {
-        location.replace('user.html');
-        return true;
-      }
-      return false;
-    };
-
-    const tip = document.querySelector('.cto-tip');
-    const updateTip = () => {
-      const remaining = Math.max(0, deadline - Date.now());
-      if (remaining <= 0) {
-        location.replace('user.html');
-        return;
-      }
-      const mins = Math.floor(remaining / 60000);
-      const secs = Math.floor((remaining % 60000) / 1000);
-      if (tip) {
-        tip.textContent = 'Available for ' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') + ' — print or download before it expires.';
-      }
-    };
-    updateTip();
-    setInterval(updateTip, 1000);
+    hasActiveCto = true;
 
     const pickField = (field) => {
       const found = mine.find((t) => t[field]);
       return found ? found[field] : '';
     };
 
-    const useTxs = mine.filter((t) => t.type === 'use' && t.status === 'approved');
-    const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0] || null;
-    const linkedEarn = latestApprovedUse && latestApprovedUse.earnId ? mine.find((t) => t.id === latestApprovedUse.earnId) : null;
+    const linkedEarn = latestApprovedUse.earnId ? mine.find((t) => t.id === latestApprovedUse.earnId) : null;
     const earnTx = linkedEarn || mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
 
     const decidedUse = mine.find((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'rejected'));
@@ -95,12 +88,10 @@
       setValue('cto-date-activity', formatDate(earnTx.date));
       setValue('cto-purpose', earnTx.purpose || pickField('purpose'));
       setValue('cto-place', earnTx.placeAssignment || pickField('placeAssignment'));
-      setValue('cto-hours', formatHours(latestApprovedUse ? latestApprovedUse.hours : earnTx.hours));
+      setValue('cto-hours', formatHours(latestApprovedUse.hours));
     }
 
-    if (latestApprovedUse) {
-      setValue('cto-dates-use', formatDate(latestApprovedUse.date));
-    }
+    setValue('cto-dates-use', formatDate(latestApprovedUse.date));
   } catch (err) {
     if (err && err.status === 401) {
       Api.setToken(null);
@@ -111,11 +102,14 @@
   const downloadBtn = document.getElementById('download-cto-docx-btn');
   if (downloadBtn) {
     downloadBtn.addEventListener('click', async () => {
+      if (!hasActiveCto) {
+        location.replace('user.html');
+        return;
+      }
       const val = (id) => {
         const el = document.getElementById(id);
         return el ? el.value : '';
       };
-      if (expireGuard()) return;
       try {
         await CtoDocx.download(
           {

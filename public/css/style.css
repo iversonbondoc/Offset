@@ -3229,6 +3229,26 @@ input:disabled {
   background: #0b402d;
 }
 
+.staff-print-btn.danger {
+  background: #ffffff;
+  border-color: #f3c8c4;
+  color: #b42318;
+}
+
+.staff-print-btn.danger:hover {
+  background: #fdf3f2;
+}
+
+.cto-btn.danger {
+  background: #ffffff;
+  border-color: #f3c8c4;
+  color: #b42318;
+}
+
+.cto-btn.danger:hover {
+  background: #fdf3f2;
+}
+
 .staff-cto-section .cto-sheet {
   width: 100%;
   max-width: 8.5in;

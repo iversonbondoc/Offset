@@ -104,30 +104,25 @@
     '</div>';
   }
 
-  const CTO_WINDOW_MS = 5 * 60 * 1000;
-
-  function ctoDeadline() {
-    let latest = 0;
-    transactions.forEach((t) => {
-      if (t.userId === me.id && t.type === 'use' && t.status === 'approved') {
-        const ts = new Date(t.reviewedAt || t.createdAt).getTime();
-        if (ts > latest) latest = ts;
-      }
-    });
-    return latest ? latest + CTO_WINDOW_MS : 0;
+  function getLatestApprovedUse() {
+    return (
+      transactions
+        .filter((t) => t.userId === me.id && t.type === 'use' && t.status === 'approved')
+        .sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0] || null
+    );
   }
 
-  function hasActiveCtoAccess() {
-    return ctoDeadline() > Date.now();
+  function hasActiveCtoForm() {
+    const latest = getLatestApprovedUse();
+    return !!(latest && !latest.ctoClearedAt);
   }
 
   function render() {
     const bal = computeBalance(transactions, me.id);
     const pendingCount = transactions.filter((t) => t.userId === me.id && t.status === 'pending').length;
-    const canViewCto = hasActiveCtoAccess();
+    const canViewCto = hasActiveCtoForm();
     const ctoSection = document.getElementById('cto-form');
     const ctoLink = document.getElementById('view-cto-link');
-    const ctoCountdown = document.getElementById('cto-countdown');
     if (ctoSection) ctoSection.hidden = !canViewCto;
     if (ctoLink) ctoLink.hidden = !canViewCto;
     if (useEarnSelect) useEarnSelect.disabled = canViewCto;
@@ -135,16 +130,6 @@
     if (useForm) {
       const useBtn = useForm.querySelector('button[type="submit"]');
       if (useBtn) useBtn.disabled = canViewCto;
-    }
-    if (ctoCountdown) {
-      if (canViewCto) {
-        const remaining = Math.max(0, ctoDeadline() - Date.now());
-        const mins = Math.floor(remaining / 60000);
-        const secs = Math.floor((remaining % 60000) / 1000);
-        ctoCountdown.textContent = 'Available for ' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') + ' — print or download the Word file before it expires.';
-      } else {
-        ctoCountdown.textContent = '';
-      }
     }
     statsEl.innerHTML = [
       donutStatHtml('Available offset', bal.available, bal.earned, 'available', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.available),
@@ -210,8 +195,8 @@
 
   function updateUseHoursHint() {
     if (!useEarnSelect || !useHoursHint) return;
-    if (hasActiveCtoAccess()) {
-      useHoursHint.textContent = 'You still have an active CTO form. You can use offset again once it disappears (5 minutes after approval).';
+    if (hasActiveCtoForm()) {
+      useHoursHint.textContent = 'You still have an active CTO form. Delete it before using offset again.';
       return;
     }
     const ids = selectedUseEarnIds();
@@ -242,7 +227,7 @@
 
   function fillCtoForm() {
     if (!document.getElementById('cto-emp-name')) return;
-    if (!hasActiveCtoAccess()) return;
+    if (!hasActiveCtoForm()) return;
     const mine = transactions
       .filter((t) => t.userId === me.id)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -284,13 +269,35 @@
   const printCtoBtn = document.getElementById('print-cto-btn');
   if (printCtoBtn) {
     printCtoBtn.addEventListener('click', () => {
-      if (!hasActiveCtoAccess()) {
+      if (!hasActiveCtoForm()) {
         render();
-        showToast('The CTO form has expired and is no longer available.', 'error');
+        showToast('The CTO form is no longer available.', 'error');
         return;
       }
       document.body.classList.add('printing-cto');
       window.print();
+    });
+  }
+
+  const deleteCtoBtn = document.getElementById('delete-cto-btn');
+  if (deleteCtoBtn) {
+    deleteCtoBtn.addEventListener('click', async () => {
+      if (!confirm('Delete this CTO form?')) return;
+      try {
+        await Api.deleteCto();
+        const now = new Date().toISOString();
+        transactions.forEach((t) => {
+          if (t.userId === me.id && t.type === 'use' && t.status === 'approved' && !t.ctoClearedAt) {
+            t.ctoClearedAt = now;
+          }
+        });
+        render();
+        showToast('CTO form deleted.', 'success');
+        refresh().catch(() => {});
+      } catch (err) {
+        if (handleAuthError(err)) return;
+        showToast(err.message, 'error');
+      }
     });
   }
 
@@ -316,9 +323,9 @@
         const el = document.getElementById(id);
         return el ? el.value : '';
       };
-      if (!hasActiveCtoAccess()) {
+      if (!hasActiveCtoForm()) {
         render();
-        showToast('The CTO form has expired and is no longer available.', 'error');
+        showToast('The CTO form is no longer available.', 'error');
         return;
       }
       try {
@@ -433,8 +440,8 @@
 
   useForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (hasActiveCtoAccess()) {
-      showToast('You still have an active CTO form. Please wait for it to expire before using offset again.', 'error');
+    if (hasActiveCtoForm()) {
+      showToast('You still have an active CTO form. Please delete it before using offset again.', 'error');
       return;
     }
     try {

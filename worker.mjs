@@ -138,7 +138,8 @@ async function ensureSchema(env) {
         'place_assignment TEXT, ' +
         'purpose TEXT, ' +
         'earn_id TEXT, ' +
-        'earn_ids TEXT)'
+        'earn_ids TEXT, ' +
+        'cto_cleared_at TEXT)'
     ),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
@@ -254,6 +255,7 @@ function rowToTransaction(row) {
     purpose: row.purpose || '',
     earnId,
     earnIds,
+    ctoClearedAt: row.cto_cleared_at || null,
   };
 }
 
@@ -342,6 +344,13 @@ async function handleApi(request, env, url) {
 
     if (method === 'GET' && path === '/api/me') {
       return json(200, { user: publicUser(authUser) });
+    }
+
+    if (method === 'DELETE' && path === '/api/cto') {
+      await env.DB.prepare(
+        "UPDATE transactions SET cto_cleared_at = ? WHERE user_id = ? AND type = 'use' AND status = 'approved' AND cto_cleared_at IS NULL"
+      ).bind(new Date().toISOString(), authUser.id).run();
+      return json(200, { ok: true });
     }
 
     if (method === 'PATCH' && path === '/api/me') {
@@ -505,12 +514,11 @@ async function handleApi(request, env, url) {
         }
         earnId = earnIds[0];
 
-        const cutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
         const activeCto = await env.DB.prepare(
-          "SELECT id FROM transactions WHERE user_id = ? AND type = 'use' AND status = 'approved' AND reviewed_at IS NOT NULL AND reviewed_at > ? LIMIT 1"
-        ).bind(authUser.id, cutoff).first();
+          "SELECT id FROM transactions WHERE user_id = ? AND type = 'use' AND status = 'approved' AND cto_cleared_at IS NULL ORDER BY reviewed_at DESC LIMIT 1"
+        ).bind(authUser.id).first();
         if (activeCto) {
-          throw new HttpError(400, 'You still have an active CTO form. Please wait for it to expire (5 minutes after approval) before using offset again.');
+          throw new HttpError(400, 'You still have an active CTO form. Please delete it before using offset again.');
         }
         const rules = await env.DB.prepare(
           'SELECT ' +

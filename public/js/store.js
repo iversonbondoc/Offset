@@ -108,6 +108,10 @@
       return data.transaction;
     },
 
+    async deleteCto() {
+      await api('DELETE', '/api/cto');
+    },
+
     async reviewTransaction(id, status) {
       const data = await api('POST', '/api/transactions-review?id=' + encodeURIComponent(id), { status });
       return data.transaction;
