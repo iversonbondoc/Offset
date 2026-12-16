@@ -6,10 +6,6 @@
 
   document.getElementById('emp-name').value = user.name;
 
-  document.getElementById('print-btn').addEventListener('click', () => {
-    window.print();
-  });
-
   const approved = document.getElementById('chk-approved');
   const disapproved = document.getElementById('chk-disapproved');
 
@@ -26,17 +22,55 @@
     if (el && value) el.value = value;
   }
 
+  let expireGuard = () => false;
+
+  document.getElementById('print-btn').addEventListener('click', () => {
+    if (!expireGuard()) window.print();
+  });
+
   try {
     const transactions = await Api.getTransactions();
     const mine = transactions
       .filter((t) => t.userId === user.id)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-    const hasApprovedUse = mine.some((t) => t.type === 'use' && t.status === 'approved');
-    if (!hasApprovedUse) {
+    const CTO_WINDOW_MS = 5 * 60 * 1000;
+    let latestApproved = 0;
+    mine.forEach((t) => {
+      if (t.type === 'use' && t.status === 'approved') {
+        const ts = new Date(t.reviewedAt || t.createdAt).getTime();
+        if (ts > latestApproved) latestApproved = ts;
+      }
+    });
+    const deadline = latestApproved ? latestApproved + CTO_WINDOW_MS : 0;
+    if (!deadline || Date.now() > deadline) {
       location.replace('user.html');
       return;
     }
+
+    expireGuard = () => {
+      if (Date.now() > deadline) {
+        location.replace('user.html');
+        return true;
+      }
+      return false;
+    };
+
+    const tip = document.querySelector('.cto-tip');
+    const updateTip = () => {
+      const remaining = Math.max(0, deadline - Date.now());
+      if (remaining <= 0) {
+        location.replace('user.html');
+        return;
+      }
+      const mins = Math.floor(remaining / 60000);
+      const secs = Math.floor((remaining % 60000) / 1000);
+      if (tip) {
+        tip.textContent = 'Available for ' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') + ' — print or download before it expires.';
+      }
+    };
+    updateTip();
+    setInterval(updateTip, 1000);
 
     const pickField = (field) => {
       const found = mine.find((t) => t[field]);
@@ -82,6 +116,7 @@
         const el = document.getElementById(id);
         return el ? el.value : '';
       };
+      if (expireGuard()) return;
       try {
         await CtoDocx.download(
           {

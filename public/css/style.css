@@ -3377,6 +3377,16 @@ input:disabled {
   margin-top: 26px;
 }
 
+.cto-countdown {
+  color: #b45309 !important;
+  font-weight: 600;
+  margin-top: 4px !important;
+}
+
+.cto-countdown:empty {
+  display: none;
+}
+
 .cto-sheet {
   padding-bottom: 0;
 }

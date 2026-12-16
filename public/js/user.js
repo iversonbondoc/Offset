@@ -123,18 +123,42 @@
     '</div>';
   }
 
-  function hasApprovedOffsetUse() {
-    return transactions.some((t) => t.userId === me.id && t.type === 'use' && t.status === 'approved');
+  const CTO_WINDOW_MS = 5 * 60 * 1000;
+
+  function ctoDeadline() {
+    let latest = 0;
+    transactions.forEach((t) => {
+      if (t.userId === me.id && t.type === 'use' && t.status === 'approved') {
+        const ts = new Date(t.reviewedAt || t.createdAt).getTime();
+        if (ts > latest) latest = ts;
+      }
+    });
+    return latest ? latest + CTO_WINDOW_MS : 0;
+  }
+
+  function hasActiveCtoAccess() {
+    return ctoDeadline() > Date.now();
   }
 
   function render() {
     const bal = computeBalance(transactions, me.id);
     const pendingCount = transactions.filter((t) => t.userId === me.id && t.status === 'pending').length;
-    const canViewCto = hasApprovedOffsetUse();
+    const canViewCto = hasActiveCtoAccess();
     const ctoSection = document.getElementById('cto-form');
     const ctoLink = document.getElementById('view-cto-link');
+    const ctoCountdown = document.getElementById('cto-countdown');
     if (ctoSection) ctoSection.hidden = !canViewCto;
     if (ctoLink) ctoLink.hidden = !canViewCto;
+    if (ctoCountdown) {
+      if (canViewCto) {
+        const remaining = Math.max(0, ctoDeadline() - Date.now());
+        const mins = Math.floor(remaining / 60000);
+        const secs = Math.floor((remaining % 60000) / 1000);
+        ctoCountdown.textContent = 'Available for ' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') + ' — print or download the Word file before it expires.';
+      } else {
+        ctoCountdown.textContent = '';
+      }
+    }
     statsEl.innerHTML = [
       donutStatHtml('Available offset', bal.available, bal.earned, 'available', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.available),
       donutStatHtml('Total used', bal.used, bal.earned, 'used', 'of ' + formatHours(bal.earned) + ' earned overtime', ICONS.used),
@@ -160,7 +184,7 @@
 
   function fillCtoForm() {
     if (!document.getElementById('cto-emp-name')) return;
-    if (!hasApprovedOffsetUse()) return;
+    if (!hasActiveCtoAccess()) return;
     const mine = transactions
       .filter((t) => t.userId === me.id)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -203,6 +227,11 @@
   const printCtoBtn = document.getElementById('print-cto-btn');
   if (printCtoBtn) {
     printCtoBtn.addEventListener('click', () => {
+      if (!hasActiveCtoAccess()) {
+        render();
+        showToast('The CTO form has expired and is no longer available.', 'error');
+        return;
+      }
       document.body.classList.add('printing-cto');
       window.print();
     });
@@ -230,6 +259,11 @@
         const el = document.getElementById(id);
         return el ? el.value : '';
       };
+      if (!hasActiveCtoAccess()) {
+        render();
+        showToast('The CTO form has expired and is no longer available.', 'error');
+        return;
+      }
       try {
         await CtoDocx.download(
           {
