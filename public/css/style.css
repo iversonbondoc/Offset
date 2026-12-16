@@ -3568,3 +3568,23 @@ input:disabled {
     padding-bottom: 0.45in;
   }
 }
+
+/* Center admin table data */
+#pending-wrap th,
+#pending-wrap td,
+#transactions-wrap th,
+#transactions-wrap td {
+  text-align: center;
+}
+
+#pending-wrap th:first-child,
+#pending-wrap td:first-child,
+#transactions-wrap th:first-child,
+#transactions-wrap td:first-child {
+  text-align: left;
+}
+
+#pending-wrap th:last-child,
+#pending-wrap td:last-child {
+  text-align: right;
+}
