@@ -90,27 +90,52 @@
     return found ? displayNameOf(found) : 'Unknown';
   }
 
+  function linkedEarnsFor(t) {
+    const ids = [];
+    if (t.earnId) ids.push(t.earnId);
+    if (Array.isArray(t.earnIds)) {
+      t.earnIds.forEach((id) => {
+        if (id && !ids.includes(id)) ids.push(id);
+      });
+    }
+    return ids.map((id) => transactions.find((x) => x.id === id)).filter(Boolean);
+  }
+
   function overtimeDateLabel(t) {
     if (t.type === 'use') {
-      const ids = [];
-      if (t.earnId) ids.push(t.earnId);
-      if (Array.isArray(t.earnIds)) {
-        t.earnIds.forEach((id) => {
-          if (id && !ids.includes(id)) ids.push(id);
-        });
-      }
       const dates = [];
-      ids.forEach((id) => {
-        const earn = transactions.find((x) => x.id === id);
-        if (earn) {
-          const d = formatDate(earn.date);
-          if (!dates.includes(d)) dates.push(d);
-        }
+      linkedEarnsFor(t).forEach((earn) => {
+        const d = formatDate(earn.date);
+        if (!dates.includes(d)) dates.push(d);
       });
       if (dates.length) return dates.join(', ');
       return '-';
     }
     return formatDate(t.date);
+  }
+
+  function purposeLabel(t) {
+    if (t.type === 'use') {
+      const values = [];
+      linkedEarnsFor(t).forEach((earn) => {
+        const v = String(earn.purpose || '').trim();
+        if (v && !values.includes(v)) values.push(v);
+      });
+      return values.length ? values.join(', ') : '-';
+    }
+    return String(t.purpose || '').trim() || '-';
+  }
+
+  function placeLabel(t) {
+    if (t.type === 'use') {
+      const values = [];
+      linkedEarnsFor(t).forEach((earn) => {
+        const v = String(earn.placeAssignment || '').trim();
+        if (v && !values.includes(v)) values.push(v);
+      });
+      return values.length ? values.join(', ') : '-';
+    }
+    return String(t.placeAssignment || '').trim() || '-';
   }
 
   function userCell(id) {
@@ -181,6 +206,8 @@
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
         '<td>' + escapeHtml(overtimeDateLabel(t)) + '</td>' +
+        '<td>' + escapeHtml(purposeLabel(t)) + '</td>' +
+        '<td>' + escapeHtml(placeLabel(t)) + '</td>' +
         '<td><div class="actions">' +
           '<button class="btn btn-sm btn-approve" data-action="approve" data-id="' + escapeHtml(t.id) + '" type="button">Approve</button>' +
           '<button class="btn btn-sm btn-reject" data-action="reject" data-id="' + escapeHtml(t.id) + '" type="button">Reject</button>' +
@@ -190,7 +217,7 @@
 
     pendingWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Action</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Purpose of Activity</th><th>Place of Assignment</th><th>Action</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
@@ -239,6 +266,8 @@
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
         '<td>' + escapeHtml(overtimeDateLabel(t)) + '</td>' +
+        '<td>' + escapeHtml(purposeLabel(t)) + '</td>' +
+        '<td>' + escapeHtml(placeLabel(t)) + '</td>' +
         '<td>' + statusBadge(t.status) + '</td>' +
         '<td>' + escapeHtml(t.reviewedBy ? userName(t.reviewedBy) : '-') + '</td>' +
       '</tr>'
@@ -246,7 +275,7 @@
 
     transactionsWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Purpose of Activity</th><th>Place of Assignment</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }

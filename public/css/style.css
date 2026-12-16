@@ -1871,6 +1871,11 @@ input:disabled {
   min-width: 680px;
 }
 
+#pending-wrap table,
+#transactions-wrap table {
+  min-width: 1040px;
+}
+
 .admin-main th {
   text-align: left;
   background: #f4f6f3;
