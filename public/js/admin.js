@@ -181,22 +181,12 @@
     const rows = staff.map((u) => {
       const bal = computeBalance(transactions, u.id);
       const pendingTotal = bal.pendingEarn + bal.pendingUse;
-      const pendingTxs = transactions.filter((t) => t.userId === u.id && t.status === 'pending');
-      const pendingActions = pendingTxs.length
-        ? '<div class="staff-pending-list">' + pendingTxs.map((t) =>
-            '<div class="staff-pending-item">' +
-              '<span class="pending-tag">' + (t.type === 'earn' ? 'Overtime' : 'Offset') + ' &middot; ' + escapeHtml(formatHours(t.hours)) + '</span>' +
-              '<button class="btn btn-sm btn-approve" data-action="approve" data-id="' + escapeHtml(t.id) + '" type="button">Approve</button>' +
-              '<button class="btn btn-sm btn-reject" data-action="reject" data-id="' + escapeHtml(t.id) + '" type="button">Reject</button>' +
-            '</div>'
-          ).join('') + '</div>'
-        : '';
       return '<tr>' +
         '<td>' + userCell(u.id) + '</td>' +
         '<td>' + escapeHtml(formatHours(bal.earned)) + '</td>' +
         '<td>' + escapeHtml(formatHours(bal.used)) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(bal.available)) + '</strong></td>' +
-        '<td><span class="pending-hours' + (pendingTotal > 0 ? ' amber' : '') + '">' + escapeHtml(formatHours(pendingTotal)) + '</span>' + pendingActions + '</td>' +
+        '<td><span class="pending-hours' + (pendingTotal > 0 ? ' amber' : '') + '">' + escapeHtml(formatHours(pendingTotal)) + '</span></td>' +
         '<td><button class="btn btn-sm btn-reject" data-delete="' + escapeHtml(u.id) + '" type="button">Remove</button></td>' +
       '</tr>';
     }).join('');
@@ -263,11 +253,6 @@
   });
 
   staffWrap.addEventListener('click', async (event) => {
-    const actionBtn = event.target.closest('button[data-action]');
-    if (actionBtn) {
-      handleReviewClick(actionBtn);
-      return;
-    }
     const btn = event.target.closest('button[data-delete]');
     if (!btn) return;
     const id = btn.dataset.delete;

@@ -2021,31 +2021,6 @@ input:disabled {
   font-weight: 600;
 }
 
-.staff-pending-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.staff-pending-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.pending-tag {
-  font-size: 10px;
-  color: #6b7280;
-  white-space: nowrap;
-}
-
-.staff-pending-item .btn-sm {
-  padding: 5px 10px;
-  font-size: 10.5px;
-}
-
 .admin-main .empty {
   padding: 26px 16px;
   text-align: center;
