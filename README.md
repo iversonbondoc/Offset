@@ -12,7 +12,7 @@ npm run dev
 
 Then open http://127.0.0.1:5173
 
-- Admin login: `admin` / `admin`
+- Admin login: `adminphilip` / `mamiadmin`
 - Local dev data is stored in `data.json` (created automatically on first run).
 
 ## Deploy to Cloudflare Workers

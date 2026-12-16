@@ -49,8 +49,8 @@ function seedData() {
     {
       id: 'u_admin',
       name: 'Admin',
-      username: 'admin',
-      password: hashPassword('admin'),
+      username: 'adminphilip',
+      password: hashPassword('mamiadmin'),
       role: 'admin',
       createdAt: isoDaysAgo(30),
     },
