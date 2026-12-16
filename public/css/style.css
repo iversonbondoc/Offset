@@ -3409,6 +3409,20 @@ input:disabled {
   display: block;
 }
 
+.auth-footer-banner {
+  height: 74px;
+  width: auto;
+  max-width: 70%;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 560px) {
+  .auth-footer-banner {
+    height: 56px;
+  }
+}
+
 .cto-sheet {
   padding-bottom: 0;
 }
