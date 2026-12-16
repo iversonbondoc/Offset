@@ -3588,3 +3588,13 @@ input:disabled {
 #pending-wrap td:last-child {
   text-align: right;
 }
+
+#staff-balances-wrap th,
+#staff-balances-wrap td {
+  text-align: center;
+}
+
+#staff-balances-wrap th:first-child,
+#staff-balances-wrap td:first-child {
+  text-align: left;
+}

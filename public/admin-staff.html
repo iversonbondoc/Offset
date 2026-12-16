@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offset - View Staff</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="auth-logo">
+          <img src="images/ict-division-logo.png" alt="Palayan City ICT Division">
+        </span>
+        <div>
+          <div class="admin-brand-name">Palayan ICT</div>
+          <div class="admin-brand-sub">Offset Portal</div>
+        </div>
+      </div>
+
+      <div class="admin-sidebar-rule"></div>
+
+      <nav class="admin-nav">
+        <a href="admin.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2.5"/>
+            <path d="M8.5 12l2.4 2.4 4.6-4.8"/>
+          </svg>
+          Approvals
+        </a>
+        <a href="admin-staff.html" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3"/>
+            <path d="M3 19c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5"/>
+            <circle cx="17" cy="9" r="2.3"/>
+            <path d="M16 13.5c2.8.2 5 2.2 5 5.5"/>
+          </svg>
+          View Staff
+        </a>
+        <a href="admin-settings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2.5M12 18.5V21M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M3 12h2.5M18.5 12H21M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user">
+          <div class="admin-avatar" id="admin-avatar">?</div>
+          <div>
+            <div class="admin-user-name" id="admin-name">—</div>
+            <div class="admin-user-role">Administrator</div>
+          </div>
+        </div>
+        <button class="admin-signout" id="logout-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>
+            <path d="M9 8l4 4-4 4"/>
+            <path d="M13 12H3"/>
+          </svg>
+          Sign out
+        </button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-head">
+        <div>
+          <h1>Staff Balances</h1>
+          <p class="admin-subtitle">View each staff's available offset and total used hours.</p>
+        </div>
+        <span class="admin-status-pill"><span class="admin-status-dot"></span> Administrator</span>
+      </header>
+
+      <section class="admin-card" id="staff-balances">
+        <div class="admin-card-head">
+          <div>
+            <h2>Staff Offset Summary</h2>
+            <p class="admin-card-sub">Available offset, total used, and pending hours per staff.</p>
+          </div>
+        </div>
+        <div class="table-wrap" id="staff-balances-wrap"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin-staff.js"></script>
+</body>
+</html>
