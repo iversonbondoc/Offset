@@ -19,16 +19,23 @@
     if (token) headers.Authorization = 'Bearer ' + token;
 
     let res;
-    try {
-      res = await fetch(path, {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
-    } catch (err) {
-      const networkErr = new Error('Cannot reach the server. Make sure the dev server is running (npm run dev).');
-      networkErr.status = 0;
-      throw networkErr;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        res = await fetch(path, {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        break;
+      } catch (err) {
+        if (attempt === 0 && method === 'GET') {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          continue;
+        }
+        const networkErr = new Error('Cannot reach the server. Please check your internet connection and try again.');
+        networkErr.status = 0;
+        throw networkErr;
+      }
     }
 
     let data = null;

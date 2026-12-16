@@ -330,11 +330,17 @@
     showToast(err.message, 'error');
   }
 
-  setInterval(() => {
-    if (document.hidden) return;
-    refresh().catch((err) => {
+  let polling = false;
+  setInterval(async () => {
+    if (document.hidden || polling) return;
+    polling = true;
+    try {
+      await refresh();
+    } catch (err) {
       if (err && err.status === 401) handleAuthError(err);
-    });
+    } finally {
+      polling = false;
+    }
   }, 1500);
 
   document.addEventListener('visibilitychange', () => {
