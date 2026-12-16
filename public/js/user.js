@@ -15,6 +15,8 @@
   const availableHint = document.getElementById('available-hint');
   const earnDateEl = document.getElementById('earn-date');
   const useDateEl = document.getElementById('use-date');
+  const useEarnSelect = document.getElementById('use-earn');
+  const useHoursHint = document.getElementById('use-hours-hint');
 
   const settingsAvatarEl = document.getElementById('settings-avatar');
   const uploadPhotoBtn = document.getElementById('upload-photo-btn');
@@ -168,6 +170,48 @@
     renderHistory();
     prefillEmployeeDetails();
     fillCtoForm();
+    renderUseOvertimeOptions();
+  }
+
+  let lastUseEarnSig = '';
+
+  function renderUseOvertimeOptions() {
+    if (!useEarnSelect) return;
+    const usedEarnIds = new Set(
+      transactions
+        .filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending') && t.earnId)
+        .map((t) => t.earnId)
+    );
+    const available = transactions
+      .filter((t) => t.userId === me.id && t.type === 'earn' && t.status === 'approved' && !usedEarnIds.has(t.id))
+      .sort((a, b) => new Date(b.date) - new Date(a.date) || new Date(b.createdAt) - new Date(a.createdAt));
+
+    const sig = available.map((t) => t.id).join(',');
+    const current = useEarnSelect.value;
+    if (sig !== lastUseEarnSig) {
+      lastUseEarnSig = sig;
+      useEarnSelect.innerHTML =
+        '<option value="">' + (available.length ? 'Select your approved overtime' : 'No unused approved overtime available') + '</option>' +
+        available
+          .map((t) => '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(formatDate(t.date)) + ' - ' + escapeHtml(formatHours(t.hours)) + '</option>')
+          .join('');
+      if (available.some((t) => t.id === current)) useEarnSelect.value = current;
+    }
+    updateUseHoursHint();
+  }
+
+  function updateUseHoursHint() {
+    if (!useEarnSelect || !useHoursHint) return;
+    const selected = transactions.find((t) => t.id === useEarnSelect.value && t.type === 'earn');
+    if (selected) {
+      useHoursHint.textContent = 'Total Hours: ' + formatHours(selected.hours) + ' - this overtime must be used in full (cannot be split or portioned).';
+    } else {
+      useHoursHint.textContent = 'Choose an approved overtime to use in full - it cannot be split or portioned.';
+    }
+  }
+
+  if (useEarnSelect) {
+    useEarnSelect.addEventListener('change', updateUseHoursHint);
   }
 
   const ctoAutoValues = {};
@@ -194,8 +238,10 @@
       return found ? found[field] : '';
     };
 
-    const earnTx = mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
     const useTxs = mine.filter((t) => t.type === 'use' && t.status === 'approved');
+    const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0] || null;
+    const linkedEarn = latestApprovedUse && latestApprovedUse.earnId ? mine.find((t) => t.id === latestApprovedUse.earnId) : null;
+    const earnTx = linkedEarn || mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
 
     const decidedUse = mine.find((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'rejected'));
     const recommendation = decidedUse ? decidedUse.status : '';
@@ -216,8 +262,7 @@
       setCtoAutoValue('cto-hours', formatHours(earnTx.hours));
     }
 
-    if (useTxs.length) {
-      const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0];
+    if (latestApprovedUse) {
       setCtoAutoValue('cto-dates-use', formatDate(latestApprovedUse.date));
     }
   }
@@ -367,9 +412,18 @@
   useForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
+      const earnId = useEarnSelect ? useEarnSelect.value : '';
+      const earnTx = transactions.find(
+        (t) => t.id === earnId && t.type === 'earn' && t.userId === me.id && t.status === 'approved'
+      );
+      if (!earnTx) {
+        showToast('Please choose an approved overtime to use.', 'error');
+        return;
+      }
       const tx = await Api.addTransaction({
         type: 'use',
-        hours: document.getElementById('use-hours').value,
+        earnId: earnTx.id,
+        hours: earnTx.hours,
         date: useDateEl.value,
         officeDept: document.getElementById('use-office').value,
         designation: document.getElementById('use-designation').value,

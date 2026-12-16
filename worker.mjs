@@ -136,7 +136,8 @@ async function ensureSchema(env) {
         'office_dept TEXT, ' +
         'designation TEXT, ' +
         'place_assignment TEXT, ' +
-        'purpose TEXT)'
+        'purpose TEXT, ' +
+        'earn_id TEXT)'
     ),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
@@ -239,6 +240,7 @@ function rowToTransaction(row) {
     designation: row.designation || '',
     placeAssignment: row.place_assignment || '',
     purpose: row.purpose || '',
+    earnId: row.earn_id || null,
   };
 }
 
@@ -436,12 +438,23 @@ async function handleApi(request, env, url) {
       const purpose = String(body.purpose || '').trim().slice(0, 200);
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
-      if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
       if (!date) throw new HttpError(400, 'Date is required');
 
-      const rounded = Math.round(hours * 100) / 100;
-      if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+      let rounded;
+      let earnId = null;
       if (type === 'use') {
+        earnId = String(body.earnId || '').trim();
+        if (!earnId) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const earnTx = await env.DB.prepare(
+          "SELECT * FROM transactions WHERE id = ? AND user_id = ? AND type = 'earn' AND status = 'approved'"
+        ).bind(earnId, authUser.id).first();
+        if (!earnTx) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const usedRow = await env.DB.prepare(
+          "SELECT id FROM transactions WHERE earn_id = ? AND status IN ('approved', 'pending') LIMIT 1"
+        ).bind(earnId).first();
+        if (usedRow) throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        rounded = Math.round(Number(earnTx.hours) * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
         const rules = await env.DB.prepare(
           'SELECT ' +
             "(SELECT COUNT(*) FROM transactions WHERE type = 'use' AND date = ? AND status IN ('approved', 'pending')) AS slots, " +
@@ -461,6 +474,10 @@ async function handleApi(request, env, url) {
         if (rounded > bal.available) {
           throw new HttpError(400, 'You only have ' + formatHours(bal.available) + ' available');
         }
+      } else {
+        if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
+        rounded = Math.round(hours * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
       }
 
       const tx = {
@@ -478,13 +495,14 @@ async function handleApi(request, env, url) {
         designation,
         placeAssignment,
         purpose,
+        earnId,
       };
       await env.DB.prepare(
-        'INSERT INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at, office_dept, designation, place_assignment, purpose) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at, office_dept, designation, place_assignment, purpose, earn_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       )
         .bind(
           tx.id, tx.userId, tx.type, tx.hours, tx.date, tx.reason, tx.status, tx.createdAt, tx.reviewedBy, tx.reviewedAt,
-          tx.officeDept, tx.designation, tx.placeAssignment, tx.purpose
+          tx.officeDept, tx.designation, tx.placeAssignment, tx.purpose, tx.earnId
         )
         .run();
       return json(201, { transaction: tx });

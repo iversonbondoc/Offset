@@ -424,12 +424,23 @@ async function handleApi(req, res, url) {
       const reason = String(body.reason || '').trim() || (type === 'earn' ? 'Overtime' : 'Offset');
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
-      if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
       if (!date) throw new HttpError(400, 'Date is required');
 
-      const rounded = Math.round(hours * 100) / 100;
-      if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+      let rounded;
+      let earnId = null;
       if (type === 'use') {
+        earnId = String(body.earnId || '').trim();
+        if (!earnId) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const earnTx = db.transactions.find(
+          (t) => t.id === earnId && t.userId === authUser.id && t.type === 'earn' && t.status === 'approved'
+        );
+        if (!earnTx) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const used = db.transactions.find(
+          (t) => t.earnId === earnId && (t.status === 'approved' || t.status === 'pending')
+        );
+        if (used) throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        rounded = Math.round(Number(earnTx.hours) * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
         const activeUses = db.transactions.filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending'));
         if (activeUses.filter((t) => t.date === date).length >= 5) {
           throw new HttpError(400, 'Only the first 5 staff can use offset on this date (first come, first serve).');
@@ -445,6 +456,10 @@ async function handleApi(req, res, url) {
         if (rounded > bal.available) {
           throw new HttpError(400, 'You only have ' + formatHours(bal.available) + ' available');
         }
+      } else {
+        if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
+        rounded = Math.round(hours * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
       }
 
       const tx = {
@@ -462,6 +477,7 @@ async function handleApi(req, res, url) {
         designation: String(body.designation || '').trim().slice(0, 150),
         placeAssignment: String(body.placeAssignment || '').trim().slice(0, 150),
         purpose: String(body.purpose || '').trim().slice(0, 200),
+        earnId,
       };
       db.transactions.push(tx);
       await saveDb();

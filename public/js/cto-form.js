@@ -77,8 +77,10 @@
       return found ? found[field] : '';
     };
 
-    const earnTx = mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
     const useTxs = mine.filter((t) => t.type === 'use' && t.status === 'approved');
+    const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0] || null;
+    const linkedEarn = latestApprovedUse && latestApprovedUse.earnId ? mine.find((t) => t.id === latestApprovedUse.earnId) : null;
+    const earnTx = linkedEarn || mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
 
     const decidedUse = mine.find((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'rejected'));
     if (decidedUse) {
@@ -96,8 +98,7 @@
       setValue('cto-hours', formatHours(earnTx.hours));
     }
 
-    if (useTxs.length) {
-      const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0];
+    if (latestApprovedUse) {
       setValue('cto-dates-use', formatDate(latestApprovedUse.date));
     }
   } catch (err) {
