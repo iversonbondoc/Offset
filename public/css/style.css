@@ -3355,6 +3355,17 @@ input:disabled {
   print-color-adjust: exact;
 }
 
+.cto-sheet .cto-check input[type="checkbox"]:disabled {
+  opacity: 1;
+  cursor: default;
+  pointer-events: none;
+  background: #ffffff;
+}
+
+.cto-sheet .cto-check input[type="checkbox"]:disabled + span {
+  cursor: default;
+}
+
 .cto-sheet .cto-official-table {
   margin-bottom: 10px;
 }
