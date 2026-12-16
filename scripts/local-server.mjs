@@ -425,6 +425,14 @@ async function handleApi(req, res, url) {
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
       if (!date) throw new HttpError(400, 'Date is required');
+      const purposeVal = String(body.purpose || '').trim();
+      const placeVal = String(body.placeAssignment || '').trim();
+      if (purposeVal && (purposeVal.length > 15 || !/^[A-Za-z ]+$/.test(purposeVal))) {
+        throw new HttpError(400, 'Purpose of Activity must be letters only and up to 15 characters.');
+      }
+      if (placeVal && (placeVal.length > 15 || !/^[A-Za-z ]+$/.test(placeVal))) {
+        throw new HttpError(400, 'Place of Assignment must be letters only and up to 15 characters.');
+      }
 
       let rounded;
       let earnId = null;
@@ -510,8 +518,8 @@ async function handleApi(req, res, url) {
         reviewedAt: null,
         officeDept: String(body.officeDept || '').trim().slice(0, 150),
         designation: String(body.designation || '').trim().slice(0, 150),
-        placeAssignment: String(body.placeAssignment || '').trim().slice(0, 150),
-        purpose: String(body.purpose || '').trim().slice(0, 200),
+        placeAssignment: placeVal,
+        purpose: purposeVal,
         earnId,
         earnIds: earnIds.length ? earnIds : [],
       };

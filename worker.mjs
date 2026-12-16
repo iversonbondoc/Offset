@@ -447,11 +447,17 @@ async function handleApi(request, env, url) {
       const reason = String(body.reason || '').trim() || (type === 'earn' ? 'Overtime' : 'Offset');
       const officeDept = String(body.officeDept || '').trim().slice(0, 150);
       const designation = String(body.designation || '').trim().slice(0, 150);
-      const placeAssignment = String(body.placeAssignment || '').trim().slice(0, 150);
-      const purpose = String(body.purpose || '').trim().slice(0, 200);
+      const placeAssignment = String(body.placeAssignment || '').trim();
+      const purpose = String(body.purpose || '').trim();
 
       if (type !== 'earn' && type !== 'use') throw new HttpError(400, 'Invalid request type');
       if (!date) throw new HttpError(400, 'Date is required');
+      if (purpose && (purpose.length > 15 || !/^[A-Za-z ]+$/.test(purpose))) {
+        throw new HttpError(400, 'Purpose of Activity must be letters only and up to 15 characters.');
+      }
+      if (placeAssignment && (placeAssignment.length > 15 || !/^[A-Za-z ]+$/.test(placeAssignment))) {
+        throw new HttpError(400, 'Place of Assignment must be letters only and up to 15 characters.');
+      }
 
       let rounded;
       let earnId = null;

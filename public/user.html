@@ -88,11 +88,11 @@
             </div>
             <div class="field">
               <label for="earn-purpose">Purpose of Activity</label>
-              <input id="earn-purpose" type="text" placeholder="e.g. City Hall network maintenance" required>
+              <input id="earn-purpose" type="text" placeholder="e.g. Maintenance" maxlength="15" pattern="[A-Za-z ]+" title="Letters only, up to 15 characters" required>
             </div>
             <div class="field">
               <label for="earn-place">Place of Assignment</label>
-              <input id="earn-place" type="text" placeholder="e.g. City Hall Complex" required>
+              <input id="earn-place" type="text" placeholder="e.g. City Hall" maxlength="15" pattern="[A-Za-z ]+" title="Letters only, up to 15 characters" required>
             </div>
             <div class="field">
               <label for="earn-hours">Total Hours Rendered</label>
@@ -227,11 +227,11 @@
               </tr>
               <tr>
                 <td class="cto-label">Purpose of Activity:</td>
-                <td><input id="cto-purpose" type="text"></td>
+                <td><input id="cto-purpose" type="text" maxlength="15"></td>
               </tr>
               <tr>
                 <td class="cto-label">Place of Assignment:</td>
-                <td><input id="cto-place" type="text"></td>
+                <td><input id="cto-place" type="text" maxlength="15"></td>
               </tr>
               <tr>
                 <td class="cto-label">Total Hours Rendered:</td>
