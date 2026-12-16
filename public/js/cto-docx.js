@@ -219,8 +219,8 @@
         { align: 'both', after: 120 }
       ),
       tableXml([
-        ['Signature over printed name:', f.supervisorName],
-        ['Position:', f.supervisorPosition],
+        ['Signature over printed name:', f.supervisorName || 'Feliciano C. Ramos Jr'],
+        ['Position:', f.supervisorPosition || 'OIC-ICT'],
         ['Date:', f.supervisorDate],
       ]),
       spacer(0, 140),
