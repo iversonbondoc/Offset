@@ -154,12 +154,12 @@ async function ensureSchema(env) {
 }
 
 async function seedData(env) {
-  const adminHash = await hashPassword('mamiadmin');
+  const adminHash = await hashPassword('admin');
   const staffHash = await hashPassword('staff123');
   const statements = [
     env.DB.prepare(
       'INSERT OR IGNORE INTO users (id, name, username, nickname, avatar, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind('u_admin', 'Admin', 'adminphilip', '', null, adminHash, 'admin', isoDaysAgo(30)),
+    ).bind('u_admin', 'Admin', 'admin', '', null, adminHash, 'admin', isoDaysAgo(30)),
     env.DB.prepare(
       'INSERT OR IGNORE INTO users (id, name, username, nickname, avatar, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind('u_staff', 'Juan Dela Cruz', 'staff', '', null, staffHash, 'user', isoDaysAgo(20)),
