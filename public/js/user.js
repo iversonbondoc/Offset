@@ -151,6 +151,12 @@
     const ctoCountdown = document.getElementById('cto-countdown');
     if (ctoSection) ctoSection.hidden = !canViewCto;
     if (ctoLink) ctoLink.hidden = !canViewCto;
+    if (useEarnSelect) useEarnSelect.disabled = canViewCto;
+    if (useDateEl) useDateEl.disabled = canViewCto;
+    if (useForm) {
+      const useBtn = useForm.querySelector('button[type="submit"]');
+      if (useBtn) useBtn.disabled = canViewCto;
+    }
     if (ctoCountdown) {
       if (canViewCto) {
         const remaining = Math.max(0, ctoDeadline() - Date.now());
@@ -202,6 +208,10 @@
 
   function updateUseHoursHint() {
     if (!useEarnSelect || !useHoursHint) return;
+    if (hasActiveCtoAccess()) {
+      useHoursHint.textContent = 'You still have an active CTO form. You can use offset again once it disappears (5 minutes after approval).';
+      return;
+    }
     const selected = transactions.find((t) => t.id === useEarnSelect.value && t.type === 'earn');
     if (selected) {
       useHoursHint.textContent = 'Total Hours: ' + formatHours(selected.hours) + ' - this overtime must be used in full (cannot be split or portioned).';
@@ -419,6 +429,10 @@
 
   useForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (hasActiveCtoAccess()) {
+      showToast('You still have an active CTO form. Please wait for it to expire before using offset again.', 'error');
+      return;
+    }
     try {
       const earnId = useEarnSelect ? useEarnSelect.value : '';
       const earnTx = transactions.find(

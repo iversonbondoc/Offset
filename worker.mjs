@@ -453,6 +453,13 @@ async function handleApi(request, env, url) {
           "SELECT id FROM transactions WHERE earn_id = ? AND status IN ('approved', 'pending') LIMIT 1"
         ).bind(earnId).first();
         if (usedRow) throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        const cutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const activeCto = await env.DB.prepare(
+          "SELECT id FROM transactions WHERE user_id = ? AND type = 'use' AND status = 'approved' AND reviewed_at IS NOT NULL AND reviewed_at > ? LIMIT 1"
+        ).bind(authUser.id, cutoff).first();
+        if (activeCto) {
+          throw new HttpError(400, 'You still have an active CTO form. Please wait for it to expire (5 minutes after approval) before using offset again.');
+        }
         rounded = Math.round(Number(earnTx.hours) * 100) / 100;
         if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
         const rules = await env.DB.prepare(
