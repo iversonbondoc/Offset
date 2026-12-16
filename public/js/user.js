@@ -216,12 +216,10 @@
       setCtoAutoValue('cto-hours', formatHours(earnTx.hours));
     }
 
-    const datesToUse = [];
-    useTxs.forEach((t) => {
-      const d = formatDate(t.date);
-      if (d && !datesToUse.includes(d)) datesToUse.push(d);
-    });
-    if (datesToUse.length) setCtoAutoValue('cto-dates-use', datesToUse.join(', '));
+    if (useTxs.length) {
+      const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0];
+      setCtoAutoValue('cto-dates-use', formatDate(latestApprovedUse.date));
+    }
   }
 
   const printCtoBtn = document.getElementById('print-cto-btn');

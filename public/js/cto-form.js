@@ -96,12 +96,10 @@
       setValue('cto-hours', formatHours(earnTx.hours));
     }
 
-    const datesToUse = [];
-    useTxs.forEach((t) => {
-      const d = formatDate(t.date);
-      if (d && !datesToUse.includes(d)) datesToUse.push(d);
-    });
-    if (datesToUse.length) setValue('cto-dates-use', datesToUse.join(', '));
+    if (useTxs.length) {
+      const latestApprovedUse = useTxs.slice().sort((a, b) => new Date(b.reviewedAt || b.createdAt) - new Date(a.reviewedAt || a.createdAt))[0];
+      setValue('cto-dates-use', formatDate(latestApprovedUse.date));
+    }
   } catch (err) {
     if (err && err.status === 401) {
       Api.setToken(null);
