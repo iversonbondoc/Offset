@@ -90,6 +90,14 @@
     return found ? displayNameOf(found) : 'Unknown';
   }
 
+  function transactionReason(t) {
+    if (t.type === 'use' && t.earnId) {
+      const earn = transactions.find((x) => x.id === t.earnId);
+      if (earn) return 'OT ' + formatDate(earn.date);
+    }
+    return t.reason;
+  }
+
   function userCell(id) {
     const found = users.find((u) => u.id === id);
     if (!found) return '<strong>Unknown</strong>';
@@ -157,7 +165,7 @@
         '<td>' + typeBadge(t.type) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
-        '<td>' + escapeHtml(t.reason) + '</td>' +
+        '<td>' + escapeHtml(transactionReason(t)) + '</td>' +
         '<td><div class="actions">' +
           '<button class="btn btn-sm btn-approve" data-action="approve" data-id="' + escapeHtml(t.id) + '" type="button">Approve</button>' +
           '<button class="btn btn-sm btn-reject" data-action="reject" data-id="' + escapeHtml(t.id) + '" type="button">Reject</button>' +
@@ -215,7 +223,7 @@
         '<td>' + typeBadge(t.type) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
-        '<td>' + escapeHtml(t.reason) + '</td>' +
+        '<td>' + escapeHtml(transactionReason(t)) + '</td>' +
         '<td>' + statusBadge(t.status) + '</td>' +
         '<td>' + escapeHtml(t.reviewedBy ? userName(t.reviewedBy) : '-') + '</td>' +
       '</tr>'

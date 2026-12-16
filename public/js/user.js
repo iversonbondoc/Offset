@@ -357,6 +357,14 @@
     }
   }
 
+  function transactionReason(t) {
+    if (t.type === 'use' && t.earnId) {
+      const earn = transactions.find((x) => x.id === t.earnId);
+      if (earn) return formatDate(earn.date);
+    }
+    return t.reason;
+  }
+
   function renderHistory() {
     const list = transactions
       .filter((t) => t.userId === me.id)
@@ -372,7 +380,7 @@
         '<td>' + escapeHtml(formatDate(t.date)) + '</td>' +
         '<td>' + typeBadge(t.type) + '</td>' +
         '<td><strong>' + escapeHtml(formatHours(t.hours)) + '</strong></td>' +
-        '<td>' + escapeHtml(t.reason) + '</td>' +
+        '<td>' + escapeHtml(transactionReason(t)) + '</td>' +
         '<td>' + statusBadge(t.status) + '</td>' +
       '</tr>'
     ).join('');
