@@ -190,7 +190,7 @@
 
     pendingWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Overtime Date</th><th>Action</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Action</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
@@ -246,7 +246,7 @@
 
     transactionsWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date</th><th>Overtime Date</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
+        '<thead><tr><th>Staff</th><th>Type</th><th>Hours</th><th>Date Offset</th><th>Overtime Date</th><th>Status</th><th>Reviewed by</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
