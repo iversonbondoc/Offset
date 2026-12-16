@@ -3410,16 +3410,16 @@ input:disabled {
 }
 
 .auth-footer-banner {
-  height: 74px;
+  height: 46px;
   width: auto;
-  max-width: 70%;
+  max-width: 60%;
   object-fit: contain;
   display: block;
 }
 
 @media (max-width: 560px) {
   .auth-footer-banner {
-    height: 56px;
+    height: 36px;
   }
 }
 
