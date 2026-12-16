@@ -2073,6 +2073,41 @@ input:disabled {
   box-shadow: 0 0 0 3px rgba(14, 80, 56, 0.12);
 }
 
+.admin-add-field .password-wrap {
+  position: relative;
+}
+
+.admin-add-field .password-wrap input {
+  padding-right: 34px;
+}
+
+.admin-add-field .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4b5563;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.admin-add-field .password-toggle:hover {
+  background: rgba(14, 80, 56, 0.08);
+  color: #0e5038;
+}
+
+.admin-add-field .password-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
 .admin-add-btn {
   flex: 0 0 auto;
   display: inline-flex;

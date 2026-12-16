@@ -96,7 +96,10 @@
           </div>
           <div class="admin-add-field">
             <label for="staff-password">Temp password</label>
-            <input id="staff-password" type="password" placeholder="Min 6 characters" minlength="6" required>
+            <div class="password-wrap">
+              <input id="staff-password" type="password" placeholder="Min 6 characters" minlength="6" required>
+              <button type="button" class="password-toggle" aria-label="Show password"></button>
+            </div>
           </div>
           <button class="admin-add-btn" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
