@@ -3409,17 +3409,30 @@ input:disabled {
   display: block;
 }
 
+.auth-footer {
+  position: relative;
+  justify-content: center;
+}
+
 .auth-footer-banner {
-  height: 46px;
+  height: 32px;
   width: auto;
-  max-width: 60%;
+  max-width: 55%;
   object-fit: contain;
   display: block;
+  margin: 0 auto;
+}
+
+.auth-footer > span {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 @media (max-width: 560px) {
   .auth-footer-banner {
-    height: 36px;
+    height: 24px;
   }
 }
 
