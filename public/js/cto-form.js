@@ -75,12 +75,6 @@
     const linkedEarn = latestApprovedUse.earnId ? mine.find((t) => t.id === latestApprovedUse.earnId) : null;
     const earnTx = linkedEarn || mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
 
-    const decidedUse = mine.find((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'rejected'));
-    if (decidedUse) {
-      approved.checked = decidedUse.status === 'approved';
-      disapproved.checked = decidedUse.status === 'rejected';
-    }
-
     setValue('cto-office', pickField('officeDept'));
     setValue('cto-designation', pickField('designation'));
 
