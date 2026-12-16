@@ -1,4 +1,4 @@
-(async function () {
+﻿(async function () {
   'use strict';
 
   let admin = await requireRole('admin');
@@ -128,7 +128,7 @@
     });
 
     statsEl.innerHTML = [
-      adminStatCard('Staff accounts', String(staff.length), '', 'Registered ICTO staff', ICONS.staff),
+      adminStatCard('Staff accounts', String(staff.length), '', 'Registered ICT staff', ICONS.staff),
       adminStatCard(
         'Pending approvals',
         String(pending.length),
@@ -136,8 +136,8 @@
         pending.length ? 'Requests waiting for review' : 'All caught up',
         ICONS.pending
       ),
-      adminStatCard('Approved overtime', formatHours(totalEarned), 'green', 'Across all ICTO staff', ICONS.overtime),
-      adminStatCard('Approved offset used', formatHours(totalUsed), '', 'Across all ICTO staff', ICONS.used),
+      adminStatCard('Approved overtime', formatHours(totalEarned), 'green', 'Across all ICT staff', ICONS.overtime),
+      adminStatCard('Approved offset used', formatHours(totalUsed), '', 'Across all ICT staff', ICONS.used),
     ].join('');
 
     renderPending(pending);
