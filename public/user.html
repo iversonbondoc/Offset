@@ -22,7 +22,7 @@
       <div class="admin-sidebar-rule"></div>
 
       <nav class="admin-nav">
-        <a href="#overview" class="active">
+        <a href="user.html" class="active">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/>
             <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
@@ -30,6 +30,13 @@
             <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
           </svg>
           Overview
+        </a>
+        <a href="user-settings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 3v2.5M12 18.5V21M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M3 12h2.5M18.5 12H21M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+          </svg>
+          Settings
         </a>
       </nav>
 
@@ -291,91 +298,7 @@
           <img class="cto-footer-image" src="images/cto-footer.jpg" alt="CHRMO contact details">
         </div>
       </section>
-
-      <section class="admin-card" id="settings">
-        <div class="admin-card-head">
-          <div>
-            <h2>Settings</h2>
-            <p class="admin-card-sub">Update your nickname, profile photo, and password.</p>
-          </div>
-        </div>
-
-        <div class="staff-card-rule"></div>
-
-        <div class="staff-settings-grid">
-          <div class="settings-block">
-            <h3>Profile</h3>
-
-            <div class="profile-preview">
-              <div class="avatar avatar-lg" id="settings-avatar">?</div>
-              <div class="profile-photo-actions">
-                <div class="photo-buttons">
-                  <button type="button" class="staff-photo-btn green" id="upload-photo-btn">Upload image</button>
-                  <button type="button" class="staff-photo-btn" id="camera-photo-btn">Take a picture</button>
-                  <button type="button" class="staff-photo-btn danger" id="remove-photo-btn" hidden>Remove</button>
-                </div>
-                <p class="form-hint">Square photos look best.</p>
-                <input type="file" id="photo-input" accept="image/*" hidden>
-              </div>
-            </div>
-
-            <form id="nickname-form" novalidate>
-              <div class="field">
-                <label for="nickname-input">Nickname</label>
-                <input id="nickname-input" type="text" maxlength="30" placeholder="How should we call you?">
-              </div>
-              <div class="field">
-                <label for="settings-username">Username</label>
-                <input id="settings-username" type="text" disabled>
-              </div>
-              <button class="staff-submit staff-submit-green staff-submit-inline" type="submit">Save nickname</button>
-            </form>
-          </div>
-
-          <div class="settings-block">
-            <h3>Change password</h3>
-            <form id="password-form" novalidate>
-              <div class="field">
-                <label for="current-password">Current password</label>
-                <div class="password-wrap">
-                  <input id="current-password" type="password" placeholder="Enter current password" required autocomplete="current-password">
-                  <button type="button" class="password-toggle" aria-label="Show password"></button>
-                </div>
-              </div>
-              <div class="field">
-                <label for="new-password">New password</label>
-                <div class="password-wrap">
-                  <input id="new-password" type="password" placeholder="Enter new password" minlength="6" required autocomplete="new-password">
-                  <button type="button" class="password-toggle" aria-label="Show password"></button>
-                </div>
-              </div>
-              <div class="field">
-                <label for="confirm-password">Confirm new password</label>
-                <div class="password-wrap">
-                  <input id="confirm-password" type="password" placeholder="Confirm new password" minlength="6" required autocomplete="new-password">
-                  <button type="button" class="password-toggle" aria-label="Show password"></button>
-                </div>
-              </div>
-              <button class="staff-submit staff-submit-dark staff-submit-inline" type="submit">Update password</button>
-            </form>
-          </div>
-        </div>
-      </section>
     </main>
-  </div>
-
-  <div class="modal" id="camera-modal" hidden>
-    <div class="modal-card">
-      <h2>Take a picture</h2>
-      <div class="camera-frame">
-        <video id="camera-video" autoplay playsinline muted></video>
-      </div>
-      <p class="form-hint" id="camera-hint">Allow camera access to take a photo.</p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-sm btn-ghost" id="camera-cancel">Cancel</button>
-        <button type="button" class="btn btn-sm" id="camera-capture">Capture</button>
-      </div>
-    </div>
   </div>
 
   <div class="toast" id="toast"></div>
