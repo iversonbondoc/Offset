@@ -3320,6 +3320,41 @@ input:disabled {
   accent-color: #0e5038;
 }
 
+.cto-sheet .cto-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #111111;
+  border-radius: 2px;
+  background: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+}
+
+.cto-sheet .cto-check.approved input[type="checkbox"]:checked::after {
+  content: "\2713";
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #0e5038;
+}
+
+.cto-sheet .cto-check.disapproved input[type="checkbox"]:checked::after {
+  content: "\2715";
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #b42318;
+}
+
+.cto-sheet .cto-check input[type="checkbox"] {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 .cto-sheet .cto-official-table {
   margin-bottom: 10px;
 }

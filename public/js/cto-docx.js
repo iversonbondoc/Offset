@@ -228,7 +228,7 @@
       para(run('Recommendation:', { bold: true, size: 21, font: 'Arial' }), { after: 80 }),
       para(run(approved ? '\u2611' : '\u2610', { size: 24, font: 'Arial' }), { after: 0 }),
       para(run('Approved', { size: 21, font: 'Arial' }), { after: 60 }),
-      para(run(disapproved ? '\u2611' : '\u2610', { size: 24, font: 'Arial' }), { after: 0 }),
+      para(run(disapproved ? '\u2612' : '\u2610', { size: 24, font: 'Arial' }), { after: 0 }),
       para(run('Disapproved', { size: 21, font: 'Arial' }), { after: 200 }),
 
       tableXml([

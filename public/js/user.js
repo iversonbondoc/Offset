@@ -147,6 +147,7 @@
   }
 
   const ctoAutoValues = {};
+  let ctoAutoRecommendation = '';
 
   function setCtoAutoValue(id, value) {
     const el = document.getElementById(id);
@@ -171,6 +172,14 @@
 
     const earnTx = mine.find((t) => t.type === 'earn' && t.status === 'approved') || mine.find((t) => t.type === 'earn');
     const useTxs = mine.filter((t) => t.type === 'use' && t.status === 'approved');
+
+    const decidedUse = mine.find((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'rejected'));
+    const recommendation = decidedUse ? decidedUse.status : '';
+    if (ctoApproved && ctoDisapproved && ctoAutoRecommendation !== recommendation) {
+      ctoAutoRecommendation = recommendation;
+      ctoApproved.checked = recommendation === 'approved';
+      ctoDisapproved.checked = recommendation === 'rejected';
+    }
 
     setCtoAutoValue('cto-emp-name', me.name);
     setCtoAutoValue('cto-office', pickField('officeDept'));
