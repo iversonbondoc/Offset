@@ -422,7 +422,7 @@
 
     historyWrap.innerHTML =
       '<table>' +
-        '<thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Reason</th><th>Status</th></tr></thead>' +
+        '<thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>What I Do</th><th>Status</th></tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';
   }
