@@ -469,7 +469,7 @@ async function handleApi(req, res, url) {
           throw new HttpError(400, 'Overtime credits from different dates cannot be combined.');
         }
         rounded = Math.round(earnRows.reduce((sum, r) => sum + Number(r.hours || 0), 0) * 100) / 100;
-        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+        if (!Number.isInteger(rounded) || rounded < 1 || rounded > 8) throw new HttpError(400, 'Hours must be a whole number between 1 and 8');
 
         const usedEarnIds = new Set();
         db.transactions.forEach((t) => {
@@ -507,12 +507,12 @@ async function handleApi(req, res, url) {
       } else {
         if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
         rounded = Math.round(hours * 100) / 100;
-        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+        if (!Number.isInteger(rounded) || rounded < 1 || rounded > 8) throw new HttpError(400, 'Hours must be a whole number between 1 and 8');
         const dayCount = db.transactions.filter(
           (t) => t.userId === authUser.id && t.type === 'earn' && t.date === date && (t.status === 'approved' || t.status === 'pending')
         ).length;
         if (dayCount >= 1) {
-          throw new HttpError(400, 'You can only log overtime once per day (1 request of 4 or 8 hours).');
+          throw new HttpError(400, 'You can only log overtime once per day.');
         }
       }
 

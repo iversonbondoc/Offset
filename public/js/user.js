@@ -171,7 +171,7 @@
           hours: list.reduce((sum, t) => sum + Number(t.hours || 0), 0),
         };
       })
-      .filter((g) => g.hours === 4 || g.hours === 8)
+      .filter((g) => Number.isInteger(g.hours) && g.hours >= 1 && g.hours <= 8)
       .sort((a, b) => new Date(b.date) - new Date(a.date));
 
     const sig = groups.map((g) => g.date + ':' + g.ids.join('+') + ':' + g.hours).join(',');
