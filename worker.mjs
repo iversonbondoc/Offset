@@ -137,7 +137,8 @@ async function ensureSchema(env) {
         'designation TEXT, ' +
         'place_assignment TEXT, ' +
         'purpose TEXT, ' +
-        'earn_id TEXT)'
+        'earn_id TEXT, ' +
+        'earn_ids TEXT)'
     ),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
@@ -225,6 +226,17 @@ function rowToUser(row) {
 }
 
 function rowToTransaction(row) {
+  let earnIds = [];
+  if (row.earn_ids) {
+    try {
+      const parsed = JSON.parse(row.earn_ids);
+      if (Array.isArray(parsed)) earnIds = parsed.filter(Boolean);
+    } catch (err) {
+      earnIds = [];
+    }
+  }
+  const earnId = row.earn_id || earnIds[0] || null;
+  if (earnId && !earnIds.length) earnIds = [earnId];
   return {
     id: row.id,
     userId: row.user_id,
@@ -240,7 +252,8 @@ function rowToTransaction(row) {
     designation: row.designation || '',
     placeAssignment: row.place_assignment || '',
     purpose: row.purpose || '',
-    earnId: row.earn_id || null,
+    earnId,
+    earnIds,
   };
 }
 
@@ -442,17 +455,50 @@ async function handleApi(request, env, url) {
 
       let rounded;
       let earnId = null;
+      let earnIds = [];
       if (type === 'use') {
-        earnId = String(body.earnId || '').trim();
-        if (!earnId) throw new HttpError(400, 'Please choose an approved overtime to use.');
-        const earnTx = await env.DB.prepare(
-          "SELECT * FROM transactions WHERE id = ? AND user_id = ? AND type = 'earn' AND status = 'approved'"
-        ).bind(earnId, authUser.id).first();
-        if (!earnTx) throw new HttpError(400, 'Please choose an approved overtime to use.');
-        const usedRow = await env.DB.prepare(
-          "SELECT id FROM transactions WHERE earn_id = ? AND status IN ('approved', 'pending') LIMIT 1"
-        ).bind(earnId).first();
-        if (usedRow) throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        if (Array.isArray(body.earnIds)) {
+          earnIds = body.earnIds.map((v) => String(v || '').trim()).filter(Boolean);
+        } else if (body.earnId) {
+          earnIds = [String(body.earnId).trim()];
+        }
+        earnIds = Array.from(new Set(earnIds));
+        if (!earnIds.length) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const placeholders = earnIds.map(() => '?').join(', ');
+        const earnRes = await env.DB.prepare(
+          "SELECT * FROM transactions WHERE user_id = ? AND type = 'earn' AND status = 'approved' AND id IN (" + placeholders + ')'
+        ).bind(authUser.id, ...earnIds).all();
+        const earnRows = earnRes.results || [];
+        if (earnRows.length !== earnIds.length) {
+          throw new HttpError(400, 'Please choose an approved overtime to use.');
+        }
+        const earnDates = new Set(earnRows.map((r) => r.date));
+        if (earnDates.size > 1) {
+          throw new HttpError(400, 'Overtime credits from different dates cannot be combined.');
+        }
+        rounded = Math.round(earnRows.reduce((sum, r) => sum + Number(r.hours || 0), 0) * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+
+        const usedRes = await env.DB.prepare(
+          "SELECT earn_id, earn_ids FROM transactions WHERE status IN ('approved', 'pending') AND (earn_id IS NOT NULL OR earn_ids IS NOT NULL)"
+        ).all();
+        const usedEarnIds = new Set();
+        (usedRes.results || []).forEach((r) => {
+          if (r.earn_id) usedEarnIds.add(r.earn_id);
+          if (r.earn_ids) {
+            try {
+              const arr = JSON.parse(r.earn_ids);
+              if (Array.isArray(arr)) arr.forEach((x) => { if (x) usedEarnIds.add(x); });
+            } catch (err) {
+              // ignore malformed
+            }
+          }
+        });
+        if (earnIds.some((id) => usedEarnIds.has(id))) {
+          throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        }
+        earnId = earnIds[0];
+
         const cutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
         const activeCto = await env.DB.prepare(
           "SELECT id FROM transactions WHERE user_id = ? AND type = 'use' AND status = 'approved' AND reviewed_at IS NOT NULL AND reviewed_at > ? LIMIT 1"
@@ -460,8 +506,6 @@ async function handleApi(request, env, url) {
         if (activeCto) {
           throw new HttpError(400, 'You still have an active CTO form. Please wait for it to expire (5 minutes after approval) before using offset again.');
         }
-        rounded = Math.round(Number(earnTx.hours) * 100) / 100;
-        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
         const rules = await env.DB.prepare(
           'SELECT ' +
             "(SELECT COUNT(*) FROM transactions WHERE type = 'use' AND date = ? AND status IN ('approved', 'pending')) AS slots, " +
@@ -509,13 +553,14 @@ async function handleApi(request, env, url) {
         placeAssignment,
         purpose,
         earnId,
+        earnIds: earnIds.length ? earnIds : [],
       };
       await env.DB.prepare(
-        'INSERT INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at, office_dept, designation, place_assignment, purpose, earn_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO transactions (id, user_id, type, hours, date, reason, status, created_at, reviewed_by, reviewed_at, office_dept, designation, place_assignment, purpose, earn_id, earn_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       )
         .bind(
           tx.id, tx.userId, tx.type, tx.hours, tx.date, tx.reason, tx.status, tx.createdAt, tx.reviewedBy, tx.reviewedAt,
-          tx.officeDept, tx.designation, tx.placeAssignment, tx.purpose, tx.earnId
+          tx.officeDept, tx.designation, tx.placeAssignment, tx.purpose, tx.earnId, earnIds.length ? JSON.stringify(earnIds) : null
         )
         .run();
       return json(201, { transaction: tx });

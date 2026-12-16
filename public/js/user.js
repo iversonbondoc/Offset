@@ -183,27 +183,50 @@
 
   function renderUseOvertimeOptions() {
     if (!useEarnSelect) return;
-    const usedEarnIds = new Set(
-      transactions
-        .filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending') && t.earnId)
-        .map((t) => t.earnId)
-    );
+    const usedEarnIds = new Set();
+    transactions.forEach((t) => {
+      if (t.type === 'use' && (t.status === 'approved' || t.status === 'pending')) {
+        if (t.earnId) usedEarnIds.add(t.earnId);
+        if (Array.isArray(t.earnIds)) t.earnIds.forEach((id) => { if (id) usedEarnIds.add(id); });
+      }
+    });
     const available = transactions
-      .filter((t) => t.userId === me.id && t.type === 'earn' && t.status === 'approved' && !usedEarnIds.has(t.id))
-      .sort((a, b) => new Date(b.date) - new Date(a.date) || new Date(b.createdAt) - new Date(a.createdAt));
+      .filter((t) => t.userId === me.id && t.type === 'earn' && t.status === 'approved' && !usedEarnIds.has(t.id));
 
-    const sig = available.map((t) => t.id).join(',');
+    const byDate = new Map();
+    available.forEach((t) => {
+      if (!byDate.has(t.date)) byDate.set(t.date, []);
+      byDate.get(t.date).push(t);
+    });
+    const groups = Array.from(byDate.entries())
+      .map(([date, list]) => {
+        list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        return {
+          date,
+          ids: list.map((t) => t.id),
+          hours: list.reduce((sum, t) => sum + Number(t.hours || 0), 0),
+        };
+      })
+      .filter((g) => g.hours === 4 || g.hours === 8)
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const sig = groups.map((g) => g.date + ':' + g.ids.join('+') + ':' + g.hours).join(',');
     const current = useEarnSelect.value;
     if (sig !== lastUseEarnSig) {
       lastUseEarnSig = sig;
       useEarnSelect.innerHTML =
-        '<option value="">' + (available.length ? 'Select your approved overtime' : 'No unused approved overtime available') + '</option>' +
-        available
-          .map((t) => '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(formatDate(t.date)) + ' - ' + escapeHtml(formatHours(t.hours)) + '</option>')
+        '<option value="">' + (groups.length ? 'Select your approved overtime' : 'No unused approved overtime available') + '</option>' +
+        groups
+          .map((g) => '<option value="' + escapeHtml(g.ids.join(',')) + '">' + escapeHtml(formatDate(g.date)) + ' - ' + escapeHtml(formatHours(g.hours)) + '</option>')
           .join('');
-      if (available.some((t) => t.id === current)) useEarnSelect.value = current;
+      if (groups.some((g) => g.ids.join(',') === current)) useEarnSelect.value = current;
     }
     updateUseHoursHint();
+  }
+
+  function selectedUseEarnIds() {
+    if (!useEarnSelect) return [];
+    return useEarnSelect.value.split(',').map((s) => s.trim()).filter(Boolean);
   }
 
   function updateUseHoursHint() {
@@ -212,9 +235,11 @@
       useHoursHint.textContent = 'You still have an active CTO form. You can use offset again once it disappears (5 minutes after approval).';
       return;
     }
-    const selected = transactions.find((t) => t.id === useEarnSelect.value && t.type === 'earn');
-    if (selected) {
-      useHoursHint.textContent = 'Total Hours: ' + formatHours(selected.hours) + ' - this overtime must be used in full (cannot be split or portioned).';
+    const ids = selectedUseEarnIds();
+    const selectedTxns = transactions.filter((t) => ids.includes(t.id) && t.type === 'earn');
+    if (selectedTxns.length) {
+      const total = selectedTxns.reduce((sum, t) => sum + Number(t.hours || 0), 0);
+      useHoursHint.textContent = 'Total Hours: ' + formatHours(total) + ' - this overtime must be used in full (cannot be split or portioned).';
     } else {
       useHoursHint.textContent = 'Choose an approved overtime to use in full - it cannot be split or portioned.';
     }
@@ -269,7 +294,7 @@
       setCtoAutoValue('cto-date-activity', formatDate(earnTx.date));
       setCtoAutoValue('cto-purpose', earnTx.purpose || pickField('purpose'));
       setCtoAutoValue('cto-place', earnTx.placeAssignment || pickField('placeAssignment'));
-      setCtoAutoValue('cto-hours', formatHours(earnTx.hours));
+      setCtoAutoValue('cto-hours', formatHours(latestApprovedUse ? latestApprovedUse.hours : earnTx.hours));
     }
 
     if (latestApprovedUse) {
@@ -434,18 +459,20 @@
       return;
     }
     try {
-      const earnId = useEarnSelect ? useEarnSelect.value : '';
-      const earnTx = transactions.find(
-        (t) => t.id === earnId && t.type === 'earn' && t.userId === me.id && t.status === 'approved'
+      const earnIds = selectedUseEarnIds();
+      const earnTxns = transactions.filter(
+        (t) => earnIds.includes(t.id) && t.type === 'earn' && t.userId === me.id && t.status === 'approved'
       );
-      if (!earnTx) {
+      if (!earnIds.length || earnTxns.length !== earnIds.length) {
         showToast('Please choose an approved overtime to use.', 'error');
         return;
       }
+      const totalHours = earnTxns.reduce((sum, t) => sum + Number(t.hours || 0), 0);
       const tx = await Api.addTransaction({
         type: 'use',
-        earnId: earnTx.id,
-        hours: earnTx.hours,
+        earnIds: earnIds,
+        earnId: earnIds[0],
+        hours: totalHours,
         date: useDateEl.value,
         officeDept: document.getElementById('use-office').value,
         designation: document.getElementById('use-designation').value,

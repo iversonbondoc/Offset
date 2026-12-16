@@ -428,17 +428,41 @@ async function handleApi(req, res, url) {
 
       let rounded;
       let earnId = null;
+      let earnIds = [];
       if (type === 'use') {
-        earnId = String(body.earnId || '').trim();
-        if (!earnId) throw new HttpError(400, 'Please choose an approved overtime to use.');
-        const earnTx = db.transactions.find(
-          (t) => t.id === earnId && t.userId === authUser.id && t.type === 'earn' && t.status === 'approved'
-        );
-        if (!earnTx) throw new HttpError(400, 'Please choose an approved overtime to use.');
-        const used = db.transactions.find(
-          (t) => t.earnId === earnId && (t.status === 'approved' || t.status === 'pending')
-        );
-        if (used) throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        if (Array.isArray(body.earnIds)) {
+          earnIds = body.earnIds.map((v) => String(v || '').trim()).filter(Boolean);
+        } else if (body.earnId) {
+          earnIds = [String(body.earnId).trim()];
+        }
+        earnIds = Array.from(new Set(earnIds));
+        if (!earnIds.length) throw new HttpError(400, 'Please choose an approved overtime to use.');
+        const earnRows = [];
+        for (const id of earnIds) {
+          const earnTx = db.transactions.find(
+            (t) => t.id === id && t.userId === authUser.id && t.type === 'earn' && t.status === 'approved'
+          );
+          if (!earnTx) throw new HttpError(400, 'Please choose an approved overtime to use.');
+          earnRows.push(earnTx);
+        }
+        if (new Set(earnRows.map((r) => r.date)).size > 1) {
+          throw new HttpError(400, 'Overtime credits from different dates cannot be combined.');
+        }
+        rounded = Math.round(earnRows.reduce((sum, r) => sum + Number(r.hours || 0), 0) * 100) / 100;
+        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+
+        const usedEarnIds = new Set();
+        db.transactions.forEach((t) => {
+          if (t.type === 'use' && (t.status === 'approved' || t.status === 'pending')) {
+            if (t.earnId) usedEarnIds.add(t.earnId);
+            if (Array.isArray(t.earnIds)) t.earnIds.forEach((id) => usedEarnIds.add(id));
+          }
+        });
+        if (earnIds.some((id) => usedEarnIds.has(id))) {
+          throw new HttpError(400, 'That overtime has already been used or has a pending offset request.');
+        }
+        earnId = earnIds[0];
+
         const cutoff = Date.now() - 5 * 60 * 1000;
         const activeCto = db.transactions.find(
           (t) => t.userId === authUser.id && t.type === 'use' && t.status === 'approved' && t.reviewedAt && new Date(t.reviewedAt).getTime() > cutoff
@@ -446,8 +470,6 @@ async function handleApi(req, res, url) {
         if (activeCto) {
           throw new HttpError(400, 'You still have an active CTO form. Please wait for it to expire (5 minutes after approval) before using offset again.');
         }
-        rounded = Math.round(Number(earnTx.hours) * 100) / 100;
-        if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
         const activeUses = db.transactions.filter((t) => t.type === 'use' && (t.status === 'approved' || t.status === 'pending'));
         if (activeUses.filter((t) => t.date === date).length >= 5) {
           throw new HttpError(400, 'Only the first 5 staff can use offset on this date (first come, first serve).');
@@ -491,6 +513,7 @@ async function handleApi(req, res, url) {
         placeAssignment: String(body.placeAssignment || '').trim().slice(0, 150),
         purpose: String(body.purpose || '').trim().slice(0, 200),
         earnId,
+        earnIds: earnIds.length ? earnIds : [],
       };
       db.transactions.push(tx);
       await saveDb();

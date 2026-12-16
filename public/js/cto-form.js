@@ -95,7 +95,7 @@
       setValue('cto-date-activity', formatDate(earnTx.date));
       setValue('cto-purpose', earnTx.purpose || pickField('purpose'));
       setValue('cto-place', earnTx.placeAssignment || pickField('placeAssignment'));
-      setValue('cto-hours', formatHours(earnTx.hours));
+      setValue('cto-hours', formatHours(latestApprovedUse ? latestApprovedUse.hours : earnTx.hours));
     }
 
     if (latestApprovedUse) {
