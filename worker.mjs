@@ -485,6 +485,12 @@ async function handleApi(request, env, url) {
         if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
         rounded = Math.round(hours * 100) / 100;
         if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+        const dayTotal = await env.DB.prepare(
+          "SELECT COALESCE(SUM(hours), 0) AS total FROM transactions WHERE user_id = ? AND type = 'earn' AND date = ? AND status IN ('approved', 'pending')"
+        ).bind(authUser.id, date).first();
+        if (Number(dayTotal ? dayTotal.total : 0) + rounded > 8) {
+          throw new HttpError(400, 'You can only log up to 8 hours of overtime per day (1x 8 hours or 2x 4 hours).');
+        }
       }
 
       const tx = {
@@ -529,11 +535,18 @@ async function handleApi(request, env, url) {
           "(SELECT COALESCE(SUM(CASE WHEN x.type = 'earn' THEN x.hours ELSE -x.hours END), 0) FROM transactions x WHERE x.user_id = t.user_id AND x.status = 'approved') AS available, " +
           "(SELECT COUNT(*) FROM transactions s WHERE s.type = 'use' AND s.date = t.date AND s.status = 'approved' AND s.id <> t.id) AS day_approved, " +
           "(SELECT COUNT(*) FROM transactions w WHERE w.user_id = t.user_id AND w.type = 'use' AND w.status = 'approved' AND w.id <> t.id AND strftime('%Y-%W', w.date) = strftime('%Y-%W', t.date)) AS week_approved, " +
-          "(SELECT COUNT(*) FROM transactions n WHERE n.user_id = t.user_id AND n.type = 'use' AND n.status = 'approved' AND n.id <> t.id AND ABS(julianday(n.date) - julianday(t.date)) < 2) AS near_approved " +
+          "(SELECT COUNT(*) FROM transactions n WHERE n.user_id = t.user_id AND n.type = 'use' AND n.status = 'approved' AND n.id <> t.id AND ABS(julianday(n.date) - julianday(t.date)) < 2) AS near_approved, " +
+          "(SELECT COALESCE(SUM(e.hours), 0) FROM transactions e WHERE e.user_id = t.user_id AND e.type = 'earn' AND e.date = t.date AND e.status = 'approved' AND e.id <> t.id) AS day_earn_approved " +
           "FROM transactions t WHERE t.id = ?"
       ).bind(txId).first();
       if (!txRow) throw new HttpError(404, 'Request not found');
       if (txRow.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
+
+      if (status === 'approved' && txRow.type === 'earn') {
+        if (Number(txRow.day_earn_approved || 0) + txRow.hours > 8) {
+          throw new HttpError(400, 'Cannot approve: staff would exceed 8 hours of overtime for this date (max 1x 8 hours or 2x 4 hours).');
+        }
+      }
 
       if (status === 'approved' && txRow.type === 'use') {
         if (Number(txRow.day_approved) >= 5) {

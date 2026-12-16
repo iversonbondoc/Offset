@@ -467,6 +467,12 @@ async function handleApi(req, res, url) {
         if (!Number.isFinite(hours) || hours <= 0) throw new HttpError(400, 'Hours must be greater than zero');
         rounded = Math.round(hours * 100) / 100;
         if (rounded !== 4 && rounded !== 8) throw new HttpError(400, 'Hours must be 4 or 8');
+        const dayTotal = db.transactions
+          .filter((t) => t.userId === authUser.id && t.type === 'earn' && t.date === date && (t.status === 'approved' || t.status === 'pending'))
+          .reduce((sum, t) => sum + Number(t.hours || 0), 0);
+        if (dayTotal + rounded > 8) {
+          throw new HttpError(400, 'You can only log up to 8 hours of overtime per day (1x 8 hours or 2x 4 hours).');
+        }
       }
 
       const tx = {
@@ -504,6 +510,15 @@ async function handleApi(req, res, url) {
       const tx = db.transactions.find((t) => t.id === txId);
       if (!tx) throw new HttpError(404, 'Request not found');
       if (tx.status !== 'pending') throw new HttpError(409, 'This request has already been reviewed');
+
+      if (status === 'approved' && tx.type === 'earn') {
+        const dayApproved = db.transactions
+          .filter((t) => t.id !== tx.id && t.userId === tx.userId && t.type === 'earn' && t.date === tx.date && t.status === 'approved')
+          .reduce((sum, t) => sum + Number(t.hours || 0), 0);
+        if (dayApproved + Number(tx.hours) > 8) {
+          throw new HttpError(400, 'Cannot approve: staff would exceed 8 hours of overtime for this date (max 1x 8 hours or 2x 4 hours).');
+        }
+      }
 
       if (status === 'approved' && tx.type === 'use') {
         const approvedUses = db.transactions.filter((t) => t.type === 'use' && t.status === 'approved' && t.id !== tx.id);
